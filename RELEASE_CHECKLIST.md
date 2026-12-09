@@ -21,6 +21,6 @@
 
 - [x] README contains a clear value proposition, installation, usage, privacy, and troubleshooting.
 - [ ] Demo GIF and screenshots contain no private conversation data.
-- [x] MIT License has been selected and attributed to Chauncey Li.
+- [x] MIT License has been selected and attributed to Chengxi Li.
 - [x] CHANGELOG is current; final GitHub Release notes remain to be published.
 - [ ] Repository description, topics, social preview, and issue templates are configured.

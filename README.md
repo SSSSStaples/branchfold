@@ -93,4 +93,4 @@ Maintainers can follow [PUBLISHING.md](PUBLISHING.md) for the first GitHub push 
 
 ## License
 
-Branchfold is available under the [MIT License](LICENSE). Copyright (c) 2026 Chauncey Li.
+Branchfold is available under the [MIT License](LICENSE). Copyright (c) 2026 Chengxi Li.

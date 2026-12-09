@@ -57,7 +57,7 @@
 - [x] 重写 README，说明价值、功能、安装、隐私和开发验证。
 - [x] 添加 CHANGELOG、PR 模板和 Bug 模板。
 - [x] 添加 PRIVACY、SECURITY、CONTRIBUTING 和发布清单。
-- [x] 采用 MIT License，版权署名为 Chauncey Li。
+- [x] 采用 MIT License，版权署名为 Chengxi Li。
 - [ ] 在一台未配置过 Branchfold 的电脑或 Windows 用户账户上验证干净安装。
 - [ ] 录制不含隐私数据的演示 GIF。
 - [ ] 准备三至五张截图和 GitHub Social Preview。

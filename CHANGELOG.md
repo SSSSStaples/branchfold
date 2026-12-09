@@ -20,7 +20,7 @@ All notable changes to Branchfold will be documented in this file.
 - Subtree-wide deprecation and restoration as one undoable edit.
 - Recovery-aware branching that skips unanswered white placeholders.
 - Open-source preparation documents and privacy guidance.
-- MIT License attributed to Chauncey Li.
+- MIT License attributed to Chengxi Li.
 
 ### Changed
 
