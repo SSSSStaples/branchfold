@@ -1,0 +1,1378 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Branchfold</title>
+<style>
+:root{color-scheme:light;background:#f5f5f7;color:#1d1d1f;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;--muted:#6e6e73;--line:#d2d2d7;--surface:#fffffff0;--accent:#0071e3;--danger:#c9342f}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:#f5f5f7;color:#1d1d1f}
+body{min-height:100dvh;display:grid;grid-template-rows:auto minmax(360px,1fr);overflow:hidden}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.32;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #0071e34d;outline-offset:2px}
+header{position:relative;z-index:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,42%);align-items:center;gap:10px 16px;min-height:68px;padding:12px 18px;background:#fffffff2;border-bottom:1px solid #00000010;backdrop-filter:saturate(180%) blur(18px)}
+.brand{min-width:0;flex:1}
+header strong{display:block;color:var(--muted);font-size:10px;font-weight:650;letter-spacing:.09em;text-transform:uppercase}
+h1{margin:2px 0 0;font-size:clamp(17px,3vw,22px);line-height:1.2;font-weight:650;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status,#native-sync-status,#hint,#location-status{color:var(--muted);font-size:11px}
+#status{margin:3px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.native-sync{display:flex;align-items:center;gap:7px;width:100%;min-width:0;margin-left:auto}
+.select-shell{position:relative;min-width:0}
+.native-sync .select-shell{flex:1}
+.select-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;border:1px solid #00000009;background:#f0f0f2}
+.select-trigger span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.select-trigger svg{flex:0 0 auto;width:12px;height:12px;fill:none;stroke:var(--muted);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:transform 140ms ease}
+.select-shell[data-open=true] .select-trigger svg{transform:rotate(180deg)}
+.select-menu{position:absolute;z-index:20;top:calc(100% + 7px);left:0;width:max(100%,230px);max-width:min(360px,calc(100vw - 24px));padding:5px;border:1px solid #0000000d;border-radius:15px;background:#fffffff7;box-shadow:0 14px 44px #0002;backdrop-filter:saturate(180%) blur(24px);overflow:hidden}
+.select-shell.drop-up .select-menu{top:auto;bottom:calc(100% + 7px)}
+.select-options{max-height:min(310px,55vh);padding:2px;overflow:auto;border-radius:11px;scrollbar-width:thin;scrollbar-color:#b8b8bd transparent}
+.select-option{display:block;width:100%;height:auto;min-height:32px;padding:7px 9px;border-radius:9px;background:transparent;text-align:left;font-weight:450;white-space:normal}
+.select-option:hover{background:#ededf0}
+.select-option[aria-selected=true]{color:var(--accent);background:#0071e30d}
+#native-sync-status{grid-column:2;margin:-6px 40px 0 0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+button,select{height:32px;border:0;border-radius:12px;background:#e8e8ed;padding:0 11px;font-size:12px;font-weight:520}
+select{appearance:none;padding-right:30px;border:1px solid #00000009;background-color:#f0f0f2;white-space:nowrap;text-overflow:ellipsis}
+.icon-button{display:grid;place-items:center;width:32px;padding:0}
+.icon-button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+button:hover:enabled{background:#dedee3}
+button:active:enabled{transform:scale(.97)}
+button[aria-pressed=true]{color:#fff;background:var(--accent)}
+#native-refresh{flex:0 0 32px;color:#fff;background:var(--accent);border-radius:50%}
+#native-refresh:hover:enabled{background:#0077ed}
+#theme-dot{width:14px;height:14px;border:1px solid #0002;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 3px #ffffff80}
+body[data-theme=cream] #theme-dot{background:#eadcc8}
+body[data-theme=sage] #theme-dot{background:#cdddc9}
+#new-nav{display:flex;align-items:center;gap:5px;width:auto;padding-inline:8px;color:#c9342f;background:#fff1f0}
+#new-nav:hover:enabled{background:#ffe7e5}
+.new-dot{width:7px;height:7px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px #fff}
+#new-count{min-width:1ch;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.workspace{position:relative;z-index:0;isolation:isolate;min-height:0;overflow:hidden}
+#sky{position:absolute;z-index:0;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 42%,#fff 0,#fff 38%,#f5f5f7 100%)}
+#map{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:grab}
+#map:active{cursor:grabbing}
+#map.edge-hover{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='11' fill='white' stroke='%23e5484d' stroke-width='2'/%3E%3Cpath d='M9 9l10 10M19 9 9 19' stroke='%23e5484d' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E") 14 14,crosshair}
+body[data-theme=cream]{background:#eadfce}
+body[data-theme=cream] header,body[data-theme=cream] .controls,body[data-theme=cream] .toolbar{background:#f6efe5ee}
+body[data-theme=cream] #sky{background:radial-gradient(circle at 50% 42%,#faf4ea 0,#f4ebdd 48%,#e7dac6 100%)}
+body[data-theme=sage]{background:#dce7da}
+body[data-theme=sage] header,body[data-theme=sage] .controls,body[data-theme=sage] .toolbar{background:#eef5ecee}
+body[data-theme=sage] #sky{background:radial-gradient(circle at 50% 42%,#f4f8f1 0,#eaf2e7 48%,#d7e4d4 100%)}
+#caption,#empty{position:absolute;pointer-events:none}
+#caption{max-width:calc(100% - 40px);left:50%;bottom:94px;transform:translateX(-50%);padding:7px 11px;border:1px solid #0000000a;border-radius:999px;color:#3a3a3c;background:#ffffffe8;box-shadow:0 5px 18px #00000010;backdrop-filter:blur(14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#empty{inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
+.toolbar{position:absolute;z-index:10;top:14px;left:50%;transform:translateX(-50%);display:flex!important;visibility:visible;opacity:1;align-items:center;gap:2px;padding:4px;border:1px solid #00000018;border-radius:13px;background:#fffffff5;box-shadow:0 8px 28px #00000020;backdrop-filter:saturate(180%) blur(18px)}
+.toolbar .views{display:flex;gap:2px}
+.toolbar button{background:transparent}
+.toolbar button:hover:enabled{background:#e8e8ed}
+.controls{position:absolute;z-index:10;left:50%;bottom:14px;transform:translateX(-50%);display:flex!important;visibility:visible;opacity:1;align-items:center;gap:7px;width:min(calc(100% - 24px),780px);padding:7px;border:1px solid #00000018;border-radius:15px;background:#fffffff5;box-shadow:0 10px 34px #00000024;backdrop-filter:saturate(180%) blur(20px)}
+.controls>.select-shell{min-width:130px;flex:1}
+.controls .views{display:flex;align-items:center;gap:3px}
+.controls .views button{background:transparent}
+.controls .views button:hover:enabled{background:#e8e8ed}
+#hide{color:#4f4f54}
+#hide:disabled{color:#9a9a9f}
+#hide[aria-pressed=true]{color:#fff;background:#77787e}
+.palette{display:flex;align-items:center;gap:5px;padding-left:8px;border-left:1px solid #d2d2d7}
+.swatch{width:18px;height:18px;padding:0;border:2px solid #fff;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px #0002}
+.swatch:hover:enabled{background:var(--swatch);transform:scale(1.12)}
+.swatch[aria-pressed=true]{background:var(--swatch);box-shadow:0 0 0 2px #fff,0 0 0 4px var(--accent)}
+#spot-color,#edge-color{display:none}
+#hint{position:absolute;left:50%;bottom:-21px;transform:translateX(-50%);margin:0;white-space:nowrap;pointer-events:none}
+dialog{width:min(92vw,620px);height:min(82vh,760px);max-height:82vh;padding:0;border:1px solid #00000010;border-radius:22px;color:inherit;background:#fffffff5;box-shadow:0 22px 70px #0003;backdrop-filter:blur(24px);overflow:hidden}
+dialog::backdrop{background:#0005;backdrop-filter:blur(4px)}
+.dialog-frame{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;overflow:hidden}
+.dialog-bar{position:relative;z-index:1;display:flex;justify-content:flex-end;padding:12px 12px 6px;background:#fffffff5}
+.dialog-bar form{margin:0}
+.dialog-close{border-radius:50%;background:#e8e8ed}
+.dialog-body{padding:2px 26px 26px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b8b8bd transparent}
+.dialog-body::-webkit-scrollbar{width:9px}.dialog-body::-webkit-scrollbar-track{background:transparent}.dialog-body::-webkit-scrollbar-thumb{background:#b8b8bd;border:3px solid transparent;border-radius:999px;background-clip:padding-box}
+dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anywhere}
+#answer{white-space:pre-wrap;overflow-wrap:anywhere}
+#locate{color:#fff;background:var(--accent)}
+.copy-menu{position:fixed;z-index:30;display:grid;min-width:190px;padding:5px;border:1px solid #00000018;border-radius:12px;background:#fffffff8;box-shadow:0 12px 38px #0003;backdrop-filter:blur(20px)}
+.copy-menu[hidden]{display:none}
+.copy-menu button{justify-content:flex-start;width:100%;padding:8px 11px;border-radius:8px;background:transparent;text-align:left}
+.copy-menu button:hover{background:#0000000b}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color 140ms ease,transform 100ms ease}}
+@media(max-width:720px){
+  header{grid-template-columns:minmax(0,1fr);gap:9px;padding:11px 12px}
+  .brand,.native-sync,#native-sync-status{grid-column:1}
+  #native-sync-status{display:block;margin:-4px 2px 0;text-align:left}
+  header strong{display:block}
+  #status{display:block}
+  .controls{bottom:10px;flex-wrap:wrap}
+  .controls>.select-shell{flex-basis:calc(100% - 110px)}
+  .controls .views{order:3;flex:1;justify-content:center}
+  .palette{border-left:0}
+  .toolbar{top:10px}
+  #caption{bottom:124px}
+}
+</style>
+
+</head>
+<body>
+<header>
+  <div class="brand">
+    <strong>Branchfold</strong>
+    <h1 id="title">Select a Codex conversation</h1>
+    <p id="status" role="status">Waiting for a conversation</p>
+  </div>
+  <details id="diagnostics" hidden><summary>Sync diagnostics</summary><pre id="counts"></pre></details>
+  <div class="native-sync"><select id="local-session" aria-label="Select local conversation"><option value="">Select conversation</option></select><button id="native-refresh" class="icon-button" type="button" aria-label="Refresh conversations" title="Refresh conversations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v5h-5"/><path d="M18.1 15a7 7 0 1 1-.6-7.4L20 10"/></svg></button></div>
+  <p id="native-sync-status" role="status">Waiting for Codex</p>
+</header>
+<main class="workspace">
+  <div id="sky">
+    <canvas id="map" aria-label="Conversation tree. Drag the canvas to pan and drag a node to move it."></canvas>
+    <div id="caption" hidden></div>
+    <div id="empty">Select a conversation to begin</div>
+  </div>
+  <div class="toolbar" aria-label="Canvas controls">
+    <button id="arrange" type="button" hidden aria-label="Arrange layout"></button>
+    <div class="views">
+      <button id="fit" class="icon-button" type="button" aria-label="Fit all" title="Fit all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+      <button id="new-nav" type="button" aria-label="Find new Q&A" title="Find new Q&A" hidden><span class="new-dot" aria-hidden="true"></span><span id="new-count">0</span></button>
+      <button id="theme" class="icon-button" type="button" aria-label="Change background" title="Change background"><span id="theme-dot" aria-hidden="true"></span></button>
+      <button id="hide" class="icon-button" type="button" aria-label="Deprecate node" title="Deprecate node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 21 21M10.6 10.7a2 2 0 0 0 2.7 2.7M9.9 4.2A10.8 10.8 0 0 1 12 4c5.5 0 9 5 9 5a15 15 0 0 1-2.1 2.6M6.2 6.2C4.1 7.5 3 9 3 9s3.5 5 9 5c.7 0 1.4-.1 2-.2"/></svg></button>
+      <button id="undo" class="icon-button" type="button" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-4 4 4 4"/><path d="M5 11h8a6 6 0 0 1 6 6"/></svg></button>
+    </div>
+  </div>
+  <div class="controls" aria-label="Node controls">
+    <select id="pick" aria-label="Select Q&A"></select>
+    <div class="views">
+      <button id="detail-button" class="icon-button" type="button" aria-label="Open Q&A" title="Open Q&A"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/></svg></button>
+      <button id="branch-anchor" class="icon-button" type="button" aria-label="Set next branch origin" title="Set next branch origin" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M12 14l-5-5M12 14l5-5"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="7" r="2"/><circle cx="12" cy="21" r="1"/></svg></button>
+      <button id="subtree-select" class="icon-button" type="button" aria-label="Select subtree" title="Select subtree" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M12 7v4M6 16v-3h12v3"/></svg></button>
+      <button id="link" class="icon-button" type="button" aria-label="Connect nodes" title="Connect nodes (or Ctrl + click)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 14.5 5-5M7.2 17.8l-1 1a3.5 3.5 0 0 1-5-5l3.2-3.2a3.5 3.5 0 0 1 5 0M16.8 6.2l1-1a3.5 3.5 0 0 1 5 5l-3.2 3.2a3.5 3.5 0 0 1-5 0"/></svg></button>
+      <button id="temp" class="icon-button" type="button" aria-label="Star node" title="Star node" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7L21 9.6l-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg></button>
+    </div>
+    <div id="palette" class="palette" aria-label="Node color">
+      <button class="swatch" type="button" data-color="#e85d2a" style="--swatch:#e85d2a" aria-label="Signal orange"></button>
+      <button class="swatch" type="button" data-color="#6c4dd9" style="--swatch:#6c4dd9" aria-label="Electric violet"></button>
+      <button class="swatch" type="button" data-color="#b97900" style="--swatch:#b97900" aria-label="Deep gold"></button>
+      <button class="swatch" type="button" data-color="#008f85" style="--swatch:#008f85" aria-label="Digital teal"></button>
+      <button class="swatch" type="button" data-color="#c63d6f" style="--swatch:#c63d6f" aria-label="Raspberry"></button>
+    </div>
+    <input id="spot-color" type="color" value="#e85d2a" aria-hidden="true" tabindex="-1">
+    <input id="edge-color" type="color" value="#98a0aa" aria-hidden="true" tabindex="-1">
+    <p id="hint" role="status">Drag to arrange · Scroll to zoom · Ctrl-click to connect</p>
+  </div>
+</main>
+<dialog id="detail">
+  <div class="dialog-frame">
+    <div class="dialog-bar"><form method="dialog"><button class="dialog-close icon-button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form></div>
+    <div class="dialog-body">
+      <h2 id="question"></h2>
+      <p id="answer"></p>
+      <p id="location-status" role="status"></p>
+      <button id="locate">Locate original question</button>
+    </div>
+    <div id="copy-menu" class="copy-menu" role="menu" hidden>
+      <button id="copy-rich" type="button" role="menuitem">Copy</button>
+      <button id="copy-plain" type="button" role="menuitem">Copy as Plain Text</button>
+    </div>
+  </div>
+</dialog>
+<!-- atlas-bootstrap -->
+<script>
+(() => {
+  const listeners = new Set();
+  const awaiters = new Map();
+  const initial = new Map();
+  let serial = 0;
+  let current;
+  let picked = '';
+  let knownRevision;
+  let inFlight = false;
+  const sessionSelect = document.getElementById('local-session');
+  const refreshButton = document.getElementById('native-refresh');
+  const syncStatus = document.getElementById('native-sync-status');
+  function applyResult(result) {
+    const payload = result?.structuredContent ?? result;
+    if (!payload?.chat || !payload?.data || (picked && payload.chat !== picked)) return false;
+    current = payload;
+    if (payload.layout) initial.set('atlas:tree:' + payload.chat, payload.layout);
+    for (const notify of listeners) notify({['atlas:chat:' + payload.chat]: {}});
+    return true;
+  }
+  try {
+    applyResult(JSON.parse(document.getElementById('atlas-bootstrap')?.textContent ?? 'null'));
+  } catch { /* The tool result may arrive through the host instead. */ }
+  const applyCompatibilityResult = () => applyResult(window.openai?.toolOutput);
+  applyCompatibilityResult();
+  window.addEventListener('openai:set_globals', event => {
+    applyResult(event.detail?.globals?.toolOutput);
+  });
+  let bridged = false;
+  let parentOrigin = '*';
+  const send = message => parent.postMessage({jsonrpc:'2.0', ...message}, parentOrigin);
+  function request(method, params) {
+    const id = 'atlas-' + ++serial;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        awaiters.delete(id);
+        reject(Error('The desktop host did not respond'));
+      }, 6000);
+      awaiters.set(id, message => {
+        clearTimeout(timer);
+        if (message.error) reject(Error(message.error.message));
+        else resolve(message.result);
+      });
+      send({id, method, params});
+    });
+  }
+  window.addEventListener('message', event => {
+    if (event.source !== parent || event.data?.jsonrpc !== '2.0') return;
+    if (parentOrigin !== '*' && event.origin !== parentOrigin) return;
+    const message = event.data;
+    const resolve = awaiters.get(message.id);
+    if (resolve) {
+      awaiters.delete(message.id);
+      if (event.origin && event.origin !== 'null') parentOrigin = event.origin;
+      resolve(message);
+    }
+    if (message.method === 'ui/notifications/tool-result') {
+      applyResult(message.params);
+    }
+  });
+  const unused = {addListener() {}};
+  globalThis.atlasHost = {
+    native:true,
+    tabs:{
+      async query() {return current ? [{id:1,url:'https://chatgpt.com/c/' + current.chat,title:current.data.title}] : [];},
+      async sendMessage() {return current ? {matched:current.data.order.length,label:current.label} : null;},
+      onActivated:unused,onUpdated:unused
+    },
+    storage:{
+      onChanged:{addListener(fn){listeners.add(fn);}},
+      local:{
+        async get(keys) {
+          const cache = new Map(initial);
+          if (current) cache.set('atlas:chat:' + current.chat, current.data);
+          return Object.fromEntries([keys].flat().map(key => [key,cache.get(key)]));
+        },
+        async set(values) {
+          for (const [key,layout] of Object.entries(values)) {
+            if (!key.startsWith('atlas:tree:')) continue;
+            const chat = key.slice('atlas:tree:'.length);
+            if (!bridged) throw Error('The interface is not connected yet');
+            const result = await request('tools/call',{name:'save_branchfold_layout',arguments:{chat,layout}});
+            if (result?.isError || !result?.structuredContent?.saved) throw Error('Could not save the Branchfold layout');
+            initial.set(key,layout);
+          }
+        }
+      }
+    }
+  };
+  async function appCall(name, args) {
+    if (!bridged) throw Error('The Codex interface is not connected yet');
+    const result = await request('tools/call',{name,arguments:args});
+    if (result?.isError) throw Error(result.content?.[0]?.text || 'Could not read local data');
+    if (!result?.structuredContent) throw Error('No local data was returned');
+    return result.structuredContent;
+  }
+  async function refresh(manual = false) {
+    if (inFlight) return;
+    if (!picked && !manual) return;
+    const target = picked;
+    inFlight = true;
+    refreshButton.disabled = true;
+    if (manual) syncStatus.textContent = 'Refreshing…';
+    try {
+      if (!target) {
+        const {sessions} = await appCall('list_branchfold_sessions',{});
+        sessionSelect.replaceChildren(new Option('Select a local conversation',''),...sessions.map(entry => {
+          const when = new Date(entry.mtime).toLocaleString([], {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+          return new Option([when,entry.project,entry.first].filter(Boolean).join(' · '),entry.id);
+        }));
+        syncStatus.textContent = sessions.length ? 'Select the local conversation that matches this chat.'
+          : 'No local sessions found. Cloud-only conversations are not listed.';
+      } else {
+        const payload = await appCall('read_branchfold_session',{id:target,since:manual ? undefined : knownRevision});
+        if (picked !== target) return;
+        knownRevision = payload.revision;
+        if (!payload.unchanged && applyResult(payload)) {
+          syncStatus.textContent = payload.data.order.length ? 'Synced · ' + new Date().toLocaleTimeString()
+            : 'Connected · Waiting for the first local Q&A.';
+        } else if (manual) {
+          syncStatus.textContent = 'Local conversation checked.';
+        }
+      }
+    } catch (error) {
+      if (picked === target) syncStatus.textContent = error.message;
+    } finally {
+      inFlight = false;
+      refreshButton.disabled = false;
+      if (picked !== target) void refresh(Boolean(picked));
+    }
+  }
+  refreshButton.onclick = () => void refresh(true);
+  sessionSelect.onchange = () => {
+    picked = sessionSelect.value;
+    knownRevision = undefined;
+    current = undefined;
+    for (const notify of listeners) notify({'atlas:chat:reset': {}});
+    if (picked) void refresh(true);
+    else syncStatus.textContent = 'Select a conversation or refresh the list.';
+  };
+  setInterval(() => void refresh(),3000);
+
+  request('ui/initialize',{
+    protocolVersion:'2026-01-26',appInfo:{name:'Branchfold',version:'0.7.1'},appCapabilities:{}
+  }).then(() => {
+    bridged = true;
+    applyCompatibilityResult();
+    send({method:'ui/notifications/initialized'});
+    void refresh(true);
+    send({method:'ui/notifications/size-changed',params:{height:Math.max(420,document.documentElement.scrollHeight)}});
+  }).catch(() => {
+    const status = document.getElementById('hint');
+    if (status) status.textContent = 'The Codex interface is not connected.';
+  });
+})();
+function conversationId(url) {
+  if (typeof url !== 'string') return null;
+  const address = new URL(url);
+  if (address.origin !== 'https://chatgpt.com') return null;
+  return address.pathname.match(/(?:^|\/)c\/([a-zA-Z0-9_-]+)(?:\/|$)/)?.[1] ?? null;
+}
+
+function merge(previous, rows, title) {
+  const nodes = {...previous?.nodes};
+  const aliases = new Map();
+  for (const node of Object.values(nodes)) {
+    for (const key of node.keys) aliases.set(key, node.id);
+  }
+  const visible = [];
+  for (const row of rows) {
+    // Prefer message IDs. A numbered turn is a fallback for pages without one.
+    const message = row.keys.find(key => key.startsWith('message:'));
+    const index = row.keys.find(key => key.startsWith('turn:'));
+    let id = aliases.get(message);
+    const indexedNode = nodes[aliases.get(index)];
+    if (!id && indexedNode && (!message || !indexedNode.keys.some(key => key.startsWith('message:')))) {
+      id = indexedNode.id;
+    }
+    id ??= message ?? index;
+    if (!id || !row.question) continue;
+    const prior = nodes[id];
+    const keys = [...new Set([...(prior?.keys ?? []), ...row.keys])];
+    nodes[id] = {
+      id, keys, index: row.index ?? prior?.index ?? null,
+      question: row.question, answer: row.answer || prior?.answer || ''
+    };
+    for (const key of keys) aliases.set(key, id);
+    if (!visible.includes(id)) visible.push(id);
+  }
+
+  const order = (previous?.order ?? []).filter(id => Object.hasOwn(nodes, id));
+  // Anchor newly loaded older turns relative to neighboring known turns.
+  visible.forEach((id, position) => {
+    if (order.includes(id)) return;
+    const next = visible.slice(position + 1).find(key => order.includes(key));
+    if (next) order.splice(order.indexOf(next), 0, id);
+    else order.push(id);
+  });
+  if (order.every(id => Number.isInteger(nodes[id].index))) {
+    order.sort((a, b) => nodes[a].index - nodes[b].index);
+  }
+  return {title, nodes, order};
+}
+
+const defaultView = () => ({zoom: 1, x: 0, y: 0});
+const blank = () => ({spots: {}, edges: [], nextIndex: 0});
+
+function toggleLink(edges, from, to) {
+  if (from === to) throw Error('Select a different node');
+  if (edges.some(([a, b]) => a === from && b === to)) {
+    return edges.filter(([a, b]) => a !== from || b !== to);
+  }
+  const parents = new Map(edges.map(([a, b]) => [b, a]));
+  for (let cursor = from; cursor; cursor = parents.get(cursor)) {
+    if (cursor === to) throw Error('This connection would create a cycle');
+  }
+  return [...edges.filter(([, child]) => child !== to), [from, to]];
+}
+
+function arrange(layout, order) {
+  const spots = {...layout.spots};
+  const visible = new Set(order.filter(id => spots[id] && !spots[id].hidden));
+  const children = new Map();
+  const parented = new Set();
+  for (const [from, to] of layout.edges) {
+    if (!visible.has(from) || !visible.has(to)) continue;
+    if (!children.has(from)) children.set(from, []);
+    children.get(from).push(to);
+    parented.add(to);
+  }
+  const roots = [...visible].filter(id => !parented.has(id));
+  let lane = 0;
+  for (const root of roots) {
+    const stack = [[root, 0, false]];
+    const positions = new Map();
+    while (stack.length) {
+      const [id, depth, revisited] = stack.pop();
+      const branches = children.get(id) ?? [];
+      if (!revisited && branches.length) {
+        stack.push([id, depth, true]);
+        for (let i = branches.length - 1; i >= 0; i--) stack.push([branches[i], depth + 1, false]);
+        continue;
+      }
+      const x = branches.length
+        ? (positions.get(branches[0]) + positions.get(branches.at(-1))) / 2
+        : lane++ * 1.55;
+      positions.set(id, x);
+      if (!spots[id].manual) spots[id] = {...spots[id], position: [x, depth * 2.15]};
+    }
+    lane += 0.4;
+  }
+  return {...layout, spots};
+}
+
+function withSpots(layout, order) {
+  const next = {...layout, spots: {...layout.spots}};
+  const right = order.reduce((max, id) => Math.max(max, next.spots[id]?.position[0] ?? -2), -2);
+  let added = 0;
+  for (const id of order) {
+    if (Object.hasOwn(next.spots, id)) continue;
+    const column=Math.floor(added/6), row=added%6;
+    next.spots[id] = {position: [right+1.9+column*1.8,row*2.15], temp: false, hidden: false, manual: false};
+    next.nextIndex++;
+    added++;
+  }
+  return next;
+}
+
+function appendTurns(layout, order, addedIds, nodes={}) {
+  const next={...layout,spots:{...layout.spots},edges:[...layout.edges],autoEdges:[...(layout.autoEdges ?? [])]};
+  // Coordinates stay independent from camera zoom. Dense overviews are
+  // simplified by semantic zoom in draw(), never by rewriting positions.
+  const verticalGap=2.2;
+  const horizontalGap=1.8;
+  const occupied=()=>Object.values(next.spots).map(spot=>spot.position);
+  const freePosition=(parent,index)=>{
+    if(!parent) {
+      const right=Math.max(-2,...occupied().map(position=>position[0]));
+      return [right+horizontalGap+Math.floor(index/6)*horizontalGap,(index%6)*verticalGap];
+    }
+    const [x,y]=next.spots[parent].position;
+    const offsets=[0,1,-1,2,-2,3,-3];
+    for(const offset of offsets) {
+      const candidate=[x+offset*horizontalGap,y+verticalGap];
+      if(occupied().every(position=>Math.hypot(position[0]-candidate[0],position[1]-candidate[1])>1.25)) return candidate;
+    }
+    return [x+(index+1)*horizontalGap,y+verticalGap];
+  };
+  // Explicit branch origin wins. Otherwise continue below the node the user is
+  // currently working from; fall back to the previous turn for hands-free flow.
+  let parent=next.branchAnchor&&next.spots[next.branchAnchor]
+    ? next.branchAnchor
+    : selected&&next.spots[selected] ? selected : null;
+  if(!parent&&addedIds.length) {
+    const firstIndex=order.indexOf(addedIds[0]);
+    parent=[...order.slice(0,firstIndex)].reverse().find(id=>next.spots[id]) ?? null;
+    // An unanswered turn is a recoverable placeholder, not a completed branch step.
+    // Continue from its nearest answered ancestor after quota/network interruptions.
+    while(parent && !String(nodes[parent]?.answer ?? '').trim()) {
+      parent=next.edges.find(([,child])=>child===parent)?.[0] ?? null;
+    }
+  }
+  addedIds.forEach((id,index)=>{
+    next.spots[id]={position:freePosition(parent,index),temp:false,hidden:false,manual:false};
+    next.nextIndex++;
+    if(parent) {
+      const key=edgeKey(parent,id);
+      next.edges.push([parent,id]);
+      next.autoEdges.push(key);
+    }
+    parent=id;
+  });
+  if(addedIds.length) next.branchAnchor=null;
+  return next;
+}
+
+function migrate(old, order) {
+  if (!old) return withSpots(blank(), order);
+  let next = withSpots(blank(), order);
+  for (const id of order) {
+    const previous = old.spots?.[id];
+    if (previous) Object.assign(next.spots[id], {temp: Boolean(previous.temp), hidden: Boolean(previous.hidden)});
+  }
+  for (const [from, to] of old.edges ?? []) {
+    if (!next.spots[from] || !next.spots[to] || next.edges.some(([a, b]) => a === from && b === to)) continue;
+    try { next.edges = toggleLink(next.edges, from, to); } catch { /* Skip cyclic legacy links. */ }
+  }
+  return arrange(next, order);
+}
+
+const edgeKey = (from, to) => JSON.stringify([from, to]);
+function curve(a, b, [dx, dy] = [0, 0]) {
+  const deltaX = b.x - a.x, deltaY = b.y - a.y;
+  const vertical = Math.abs(deltaY) >= Math.abs(deltaX) * .55;
+  const control = vertical
+    ? [a.x + dx, a.y + deltaY * .46 + dy, b.x + dx, b.y - deltaY * .46 + dy]
+    : [a.x + deltaX * .46 + dx, a.y + dy, b.x - deltaX * .46 + dx, b.y + dy];
+  return {
+    control,
+    handle: {x:(a.x+b.x)/2 + dx * .75, y:(a.y+b.y)/2 + dy * .75}
+  };
+}
+
+
+const host = globalThis.atlasHost ?? globalThis.chrome;
+const $ = id => document.getElementById(id);
+function closeSelectMenus(except) {
+  for (const shell of document.querySelectorAll('.select-shell[data-open=true]')) {
+    if (shell !== except) {
+      shell.dataset.open = 'false'; shell.querySelector('.select-menu').hidden = true;
+      shell.querySelector('.select-trigger').setAttribute('aria-expanded', 'false');
+    }
+  }
+}
+function enhanceSelect(select, dropUp = false) {
+  const shell = document.createElement('div');
+  shell.className = 'select-shell' + (dropUp ? ' drop-up' : '');
+  const trigger = document.createElement('button');
+  trigger.type = 'button'; trigger.className = 'select-trigger';
+  trigger.setAttribute('aria-haspopup', 'listbox'); trigger.setAttribute('aria-expanded', 'false');
+  const label = document.createElement('span');
+  const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  chevron.setAttribute('viewBox', '0 0 12 12'); chevron.setAttribute('aria-hidden', 'true');
+  chevron.innerHTML = '<path d="m3 4.5 3 3 3-3"/>';
+  trigger.append(label, chevron);
+  const menu = document.createElement('div');
+  menu.className = 'select-menu'; menu.hidden = true;
+  const options = document.createElement('div');
+  options.className = 'select-options'; options.setAttribute('role', 'listbox');
+  menu.append(options);
+  select.before(shell); shell.append(select, trigger, menu); select.hidden = true;
+  function render() {
+    const current = select.selectedOptions[0] ?? select.options[0];
+    label.textContent = current?.textContent || select.getAttribute('aria-label') || '';
+    trigger.disabled = select.disabled;
+    options.replaceChildren(...[...select.options].map(option => {
+      const item = document.createElement('button');
+      item.type = 'button'; item.className = 'select-option'; item.textContent = option.textContent;
+      item.setAttribute('role', 'option'); item.setAttribute('aria-selected', String(option.value === select.value));
+      item.onclick = () => {
+        select.value = option.value;
+        select.dispatchEvent(new Event('change', {bubbles:true}));
+        render(); closeSelectMenus();
+      };
+      return item;
+    }));
+  }
+  trigger.onclick = () => {
+    const opening = shell.dataset.open !== 'true';
+    closeSelectMenus(shell); render();
+    shell.dataset.open = String(opening); menu.hidden = !opening;
+    trigger.setAttribute('aria-expanded', String(opening));
+  };
+  new MutationObserver(render).observe(select, {childList:true,subtree:true,attributes:true});
+  select.addEventListener('change', render);
+  select._syncMenu = render;
+  render();
+}
+enhanceSelect($('local-session'));
+enhanceSelect($('pick'), true);
+document.addEventListener('pointerdown', event => { if (!event.target.closest('.select-shell')) closeSelectMenus(); });
+const canvas = $('map');
+const ctx = canvas.getContext('2d');
+const layoutKey = id => 'atlas:tree:' + id;
+let tabId, chat, opened, data, selected, linking = null, gesture, hovered, hoveredEdge;
+let layout = blank();
+let view = defaultView();
+let fitFrame;
+let undo = [];
+let screen = new Map();
+let edgeHandle;
+let edgePaths = [];
+let semanticHitIds = null;
+let newNavIndex = 0;
+let arrivalFrame;
+const arrivalAnimations = new Map();
+let subtreeRoot = null;
+const subtreeSelection = new Set();
+const basePointColor = spot => spot?.color ?? '#e85d2a';
+function upgradePalette(layout) {
+  if(layout.paletteVersion===4) return layout;
+  const colors={
+    '#3478f6':'#6c4dd9','#30a46c':'#008f85','#f5a524':'#b97900',
+    '#e5484d':'#e85d2a','#8e4ec6':'#6c4dd9','#6e6e73':'#e85d2a','#2b2b2f':'#e85d2a',
+    '#66758d':'#6c4dd9','#748879':'#008f85','#af8958':'#b97900',
+    '#806f87':'#6c4dd9','#a66d60':'#c63d6f',
+    '#4477aa':'#6c4dd9','#ee6677':'#c63d6f','#228833':'#008f85',
+    '#66ccee':'#b97900','#aa3377':'#c63d6f'
+  };
+  const spots=Object.fromEntries(Object.entries(layout.spots).map(([id,spot])=>{
+    const color=colors[spot.color?.toLowerCase()];
+    return [id,color?{...spot,color}:spot];
+  }));
+  const edgeStyles=Object.fromEntries(Object.entries(layout.edgeStyles ?? {}).map(([key,style])=>[
+    key,style.color?.toLowerCase()==='#a5b6cb'?{...style,color:'#98a0aa'}:style
+  ]));
+  return {...layout,spots,edgeStyles,paletteVersion:4};
+}
+const pointColor = spot => spot?.hidden ? '#8b8e93' : basePointColor(spot);
+const themes = ['light', 'cream', 'sage'];
+const incomingEdge = () => layout.edges.find(([from, to]) => to === selected && screen.has(from) && screen.has(to));
+let revision = 0;
+let writes = Promise.resolve();
+let optionsKey = '';
+let readyLayout = false;
+let hasFit = false;
+
+function persist() {
+  if (!chat) return;
+  const key = layoutKey(chat);
+  const value = structuredClone(layout);
+  writes = writes.catch(() => {}).then(() => host.storage.local.set({[key]: value}));
+  writes.catch(() => { $('hint').textContent = 'Could not save the Branchfold layout.'; });
+}
+function saveEdit(before) {
+  undo.push(before);
+  persist();
+  draw();
+}
+function undoEdit() {
+  const previous = undo.pop();
+  if (!previous) return;
+  // Keep default positions for turns captured after the edit.
+  const later = Object.fromEntries(Object.entries(layout.spots).filter(([id]) => !previous.spots[id]));
+  const seenIds=[...new Set([...(previous.seenIds ?? []),...(layout.seenIds ?? [])])];
+  layout = {...previous, seenIds, spots: {...previous.spots, ...later}, nextIndex: Math.max(previous.nextIndex, layout.nextIndex)};
+  if (!visibleIds().includes(selected)) selected = null;
+  persist();
+  draw();
+}
+$('undo').onclick = undoEdit;
+$('theme').onclick = () => {
+  const before = structuredClone(layout);
+  const current = themes.indexOf(layout.theme ?? 'light');
+  layout.theme = themes[(current + 1) % themes.length];
+  saveEdit(before);
+};
+
+const visibleIds = () => (data?.order ?? []).filter(id => layout.spots[id]);
+function descendants(root) {
+  const children=new Map();
+  for(const [from,to] of layout.edges) {
+    if(!children.has(from)) children.set(from,[]);
+    children.get(from).push(to);
+  }
+  const found=new Set(), stack=[root];
+  while(stack.length) {
+    const id=stack.pop();
+    if(!id||found.has(id)||!layout.spots[id]) continue;
+    found.add(id); stack.push(...(children.get(id) ?? []));
+  }
+  return found;
+}
+function clearSubtreeSelection() {
+  subtreeRoot=null; subtreeSelection.clear();
+}
+const selectedTargets = () => subtreeRoot && selected && subtreeSelection.has(selected)
+  ? [...subtreeSelection]
+  : selected ? [selected] : [];
+const unreadIds = () => {
+  const seen=new Set(layout.seenIds ?? []);
+  return (data?.order ?? []).filter(id => layout.spots[id] && !seen.has(id));
+};
+function markSeen(id) {
+  if (!id || (layout.seenIds ?? []).includes(id)) return;
+  layout.seenIds=[...(layout.seenIds ?? []),id];
+  arrivalAnimations.delete(id);
+  persist();
+}
+function startArrivalAnimation(ids) {
+  const started=performance.now();
+  for (const id of ids) arrivalAnimations.set(id,started);
+  if (arrivalFrame || !ids.length) return;
+  const tick=now=>{
+    for (const [id,time] of arrivalAnimations) if(now-time>850) arrivalAnimations.delete(id);
+    draw();
+    arrivalFrame=arrivalAnimations.size ? requestAnimationFrame(tick) : undefined;
+  };
+  arrivalFrame=requestAnimationFrame(tick);
+}
+const scale = () => 53 * view.zoom;
+const dimension = () => canvas.getBoundingClientRect();
+
+function toScreen([x, y]) {
+  const {width, height} = dimension();
+  return {x: width / 2 + view.x + x * scale(), y: height / 2 + view.y + y * scale()};
+}
+function fit() {
+  const ids = visibleIds();
+  if (!ids.length) return;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const id of ids) {
+    const [x, y] = layout.spots[id].position;
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  }
+  const {width, height} = dimension();
+  minY = Math.min(minY, -0.62);
+  const insetX = Math.max(88, width * .12), insetY = Math.max(92, height * .12);
+  view.zoom = Math.max(0.01, Math.min(1.35, (width - insetX * 2) / (53 * Math.max(1, maxX - minX)), (height - insetY * 2) / (53 * Math.max(1, maxY - minY))));
+  view.x = -(maxX + minX) * scale() / 2;
+  view.y = -(maxY + minY) * scale() / 2;
+}
+function fitWhenReady() {
+  const {width,height}=dimension();
+  if (width<240||height<260||!visibleIds().length) return false;
+  fit(); hasFit=true; draw();
+  return true;
+}
+$('fit').onclick = () => {
+  cancelAnimationFrame(fitFrame);
+  const before = {...view};
+  fit();
+  const target = {...view};
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { draw(); return; }
+  Object.assign(view, before);
+  const started = performance.now();
+  function transition(now) {
+    const elapsed = Math.min(1, (now - started) / 180);
+    const mix = 1 - (1 - elapsed) ** 3;
+    for (const key of ['x', 'y', 'zoom']) view[key] = before[key] + (target[key] - before[key]) * mix;
+    draw();
+    if (elapsed < 1) fitFrame = requestAnimationFrame(transition);
+  }
+  fitFrame = requestAnimationFrame(transition);
+};
+$('arrange').onclick = () => {
+  if (!visibleIds().length) return;
+  const before = structuredClone(layout);
+  layout = arrange(layout, data.order);
+  saveEdit(before);
+  fit(); draw();
+};
+
+function traceSpot(x, y, radius, starred) {
+  ctx.beginPath();
+  if (!starred) { ctx.arc(x, y, radius, 0, Math.PI * 2); return; }
+  for (let step=0; step<10; step++) {
+    const angle = -Math.PI/2 + step * Math.PI/5;
+    const starRadius = step % 2 ? radius * .43 : radius;
+    const sx = x + Math.cos(angle) * starRadius, sy = y + Math.sin(angle) * starRadius;
+    step ? ctx.lineTo(sx,sy) : ctx.moveTo(sx,sy);
+  }
+  ctx.closePath();
+}
+
+function semanticClusters(ids, unread) {
+  const representatives=new Set(ids), counts=new Map();
+  if(view.zoom>=.22) return {representatives,counts};
+  const children=new Map(), parentCount=new Map();
+  for(const [from,to] of layout.edges) {
+    if(!screen.has(from)||!screen.has(to)) continue;
+    if(!children.has(from)) children.set(from,[]);
+    children.get(from).push(to);
+    parentCount.set(to,(parentCount.get(to)??0)+1);
+  }
+  const protectedNode=id=>id===selected||id===hovered||id===linking||unread.has(id)||
+    layout.spots[id]?.temp||layout.branchAnchor===id||subtreeSelection.has(id)||
+    (children.get(id)?.length??0)!==1||(parentCount.get(id)??0)!==1;
+  const visited=new Set();
+  for(const start of ids) {
+    if(visited.has(start)||protectedNode(start)) continue;
+    const run=[];
+    let id=start;
+    while(id&&!visited.has(id)&&!protectedNode(id)) {
+      const previous=run.at(-1);
+      if(previous) {
+        const a=screen.get(previous),b=screen.get(id);
+        if(!a||!b||Math.hypot(a.x-b.x,a.y-b.y)>28) break;
+      }
+      run.push(id); visited.add(id);
+      id=(children.get(id)??[])[0];
+    }
+    if(run.length<3) continue;
+    const representative=run.at(-1);
+    for(const hidden of run.slice(0,-1)) representatives.delete(hidden);
+    counts.set(representative,run.length);
+  }
+  return {representatives,counts};
+}
+
+function draw() {
+  document.body.dataset.theme = layout.theme ?? 'light';
+  const {width, height} = dimension();
+  const dpr = devicePixelRatio || 1;
+  const pixelWidth = Math.round(width * dpr), pixelHeight = Math.round(height * dpr);
+  if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  const ids = visibleIds();
+  const unread = new Set(unreadIds());
+  const subtreeColor=subtreeRoot ? pointColor(layout.spots[subtreeRoot]) : null;
+  screen = new Map(ids.map(id => [id, toScreen(layout.spots[id].position)]));
+  const semantic=semanticClusters(ids,unread);
+  semanticHitIds=semantic.representatives;
+  edgeHandle = null;
+  edgePaths = [];
+  if (ids.length) {
+    const {y} = toScreen([0, -0.62]);
+    ctx.strokeStyle = '#b7bbc1'; ctx.lineWidth = 1.15;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+    const children = new Set(layout.edges.filter(([from, to]) => screen.has(from) && screen.has(to)).map(([, to]) => to));
+    for (const [id, point] of screen) {
+      if (children.has(id)) continue;
+      ctx.strokeStyle=subtreeSelection.has(id)?subtreeColor:'#b7bbc1';
+      ctx.lineWidth=subtreeSelection.has(id)?3.1:1.15;
+      ctx.beginPath(); ctx.moveTo(point.x, y); ctx.lineTo(point.x, point.y); ctx.stroke();
+    }
+  }
+  for (const [from, to] of layout.edges) {
+    const a = screen.get(from), b = screen.get(to);
+    if (!a || !b) continue;
+    const key = edgeKey(from, to);
+    const style = layout.edgeStyles?.[key];
+    const active = from === selected || to === selected || hoveredEdge?.key === key;
+    const muted = layout.spots[from]?.hidden || layout.spots[to]?.hidden;
+    const inSubtree=subtreeSelection.has(from)&&subtreeSelection.has(to);
+    ctx.strokeStyle = inSubtree ? subtreeColor : muted ? '#bec1c5' : style?.color ?? (active ? '#68778a' : '#98a0aa');
+    ctx.lineWidth = inSubtree ? 3.1 : muted ? 1.05 : active ? 1.9 : 1.35;
+    const bend = style?.bend?.map(value => value * scale());
+    const {control, handle} = curve(a, b, bend);
+    edgePaths.push({key, from, to, a, b, control});
+    ctx.beginPath(); ctx.moveTo(a.x, a.y);
+    ctx.bezierCurveTo(...control, b.x, b.y);
+    ctx.stroke();
+    if (hoveredEdge?.key === key) {
+      const p = hoveredEdge;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.strokeStyle = '#e5484d'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(p.x-4,p.y-4); ctx.lineTo(p.x+4,p.y+4); ctx.moveTo(p.x+4,p.y-4); ctx.lineTo(p.x-4,p.y+4); ctx.stroke();
+    }
+  }
+  for (const [id, p] of screen) {
+    if(!semantic.representatives.has(id)) continue;
+    if (p.x < -25 || p.x > width + 25 || p.y < -25 || p.y > height + 25) continue;
+    const temp = layout.spots[id].temp;
+    const locked = id === selected;
+    const inSubtree=subtreeSelection.has(id);
+    const active = locked || inSubtree || id === hovered || id === linking;
+    const nodeScale = Math.max(.95, Math.min(1.45, .9 + view.zoom * .22));
+    const arrivalAge = performance.now()-(arrivalAnimations.get(id) ?? -Infinity);
+    const pulse = arrivalAge>=0&&arrivalAge<850 ? Math.sin(arrivalAge/850*Math.PI)*2.2 : 0;
+    const radius = (active ? 7.8 : 6.4) * nodeScale + pulse;
+    const color = pointColor(layout.spots[id]);
+    traceSpot(p.x, p.y, temp ? radius * 1.45 : radius, temp);
+    ctx.fillStyle = ctx.strokeStyle = color;
+    ctx.shadowBlur = 0;
+    if (data.nodes[id].answer) ctx.fill();
+    else { ctx.lineWidth = 1.7; ctx.stroke(); }
+    ctx.shadowBlur = 0;
+    if (active) {
+      traceSpot(p.x, p.y, temp ? radius * 1.8 : radius + 5, temp);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke();
+      traceSpot(p.x, p.y, temp ? radius * 1.8 : radius + 5, temp);
+      ctx.strokeStyle = inSubtree ? subtreeColor : color; ctx.lineWidth = locked ? 2.8 : inSubtree ? 2.1 : 1.5; ctx.stroke();
+    }
+    if (unread.has(id)) {
+      const badgeRadius=3.6, offset=temp ? radius*1.05 : radius*.78;
+      ctx.beginPath(); ctx.arc(p.x+offset,p.y-offset,badgeRadius+1.7,0,Math.PI*2);
+      ctx.fillStyle='#fff'; ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x+offset,p.y-offset,badgeRadius,0,Math.PI*2);
+      ctx.fillStyle='#e5484d'; ctx.fill();
+    }
+    if (layout.branchAnchor===id) {
+      const ay=p.y+radius+9;
+      ctx.strokeStyle=color; ctx.lineWidth=1.7;
+      ctx.beginPath(); ctx.moveTo(p.x,ay+5); ctx.lineTo(p.x,ay); ctx.lineTo(p.x-4,ay-4);
+      ctx.moveTo(p.x,ay); ctx.lineTo(p.x+4,ay-4); ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x-4,ay-4,1.8,0,Math.PI*2); ctx.arc(p.x+4,ay-4,1.8,0,Math.PI*2);
+      ctx.fillStyle=color; ctx.fill();
+    }
+    const clusterCount=semantic.counts.get(id);
+    if(clusterCount) {
+      const label=String(clusterCount), badgeWidth=18+label.length*6;
+      ctx.fillStyle='#fffffff2'; ctx.strokeStyle='#00000020'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.roundRect(p.x+9,p.y-20,badgeWidth,18,9); ctx.fill(); ctx.stroke();
+      ctx.fillStyle='#5f6368'; ctx.font='600 10px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('×'+label,p.x+9+badgeWidth/2,p.y-11);
+    }
+  }
+  $('empty').hidden = ids.length > 0;
+  $('empty').textContent = 'Waiting for synced Q&A';
+  const caption = data?.nodes[hovered ?? selected];
+  $('caption').hidden = !caption;
+  $('caption').textContent = caption?.question ?? '';
+  const signature = JSON.stringify(ids.map(id => [id, data.nodes[id].question]));
+  if (signature !== optionsKey) {
+    optionsKey = signature;
+    $('pick').replaceChildren(new Option('Select a spot', ''), ...ids.map(id => new Option(data.nodes[id].question.slice(0, 62), id)));
+  }
+  $('pick').value = selected ?? '';
+  $('pick')._syncMenu?.();
+  $('pick').disabled = !ids.length;
+  $('fit').disabled = $('arrange').disabled = !ids.length;
+  for (const id of ['detail-button', 'branch-anchor', 'subtree-select', 'temp', 'hide']) $(id).disabled = !selected;
+  $('link').disabled = !ids.length;
+  $('undo').disabled = !undo.length;
+  const incoming = incomingEdge();
+  $('spot-color').disabled = !selected;
+  $('spot-color').value = basePointColor(layout.spots[selected]);
+  for (const swatch of document.querySelectorAll('.swatch')) {
+    swatch.disabled = !selected;
+    swatch.setAttribute('aria-pressed', String(Boolean(selected) && swatch.dataset.color === basePointColor(layout.spots[selected])));
+  }
+  $('edge-color').disabled = !incoming;
+  $('edge-color').value = (incoming && layout.edgeStyles?.[edgeKey(...incoming)]?.color) || '#98a0aa';
+  $('temp').setAttribute('aria-pressed', String(Boolean(layout.spots[selected]?.temp)));
+  $('hide').setAttribute('aria-pressed', String(Boolean(layout.spots[selected]?.hidden)));
+  $('hide').setAttribute('aria-label',layout.spots[selected]?.hidden?'Restore node':'Deprecate node');
+  $('hide').title=layout.spots[selected]?.hidden?'Restore node':'Deprecate node';
+  $('link').setAttribute('aria-pressed', String(linking != null));
+  $('branch-anchor').setAttribute('aria-pressed', String(Boolean(selected)&&layout.branchAnchor===selected));
+  $('subtree-select').setAttribute('aria-pressed', String(Boolean(subtreeRoot)));
+  $('new-nav').hidden = unread.size === 0;
+  $('new-count').textContent = String(unread.size);
+  $('new-nav').setAttribute('aria-label', `Find new Q&A, ${unread.size} unread`);
+}
+
+function hit(x, y) {
+  return [...screen].map(([id, p]) => ({id, distance: Math.hypot(x - p.x, y - p.y)}))
+    .filter(p => (!semanticHitIds||semanticHitIds.has(p.id))&&p.distance <= 18).sort((a, b) => a.distance - b.distance)[0]?.id;
+}
+function cubic(path, t) {
+  const u = 1-t, c = path.control;
+  return {x:u**3*path.a.x+3*u*u*t*c[0]+3*u*t*t*c[2]+t**3*path.b.x,
+    y:u**3*path.a.y+3*u*u*t*c[1]+3*u*t*t*c[3]+t**3*path.b.y};
+}
+function hitEdge(x, y) {
+  let best;
+  for (const path of edgePaths) for (let step=2; step<19; step++) {
+    const p = cubic(path, step/20), distance = Math.hypot(x-p.x,y-p.y);
+    if (distance <= 9 && (!best || distance < best.distance)) best = {...path, ...p, distance};
+  }
+  return best;
+}
+function disconnect(edge) {
+  const before = structuredClone(layout);
+  layout.edges = layout.edges.filter(([from,to]) => edgeKey(from,to) !== edge.key);
+  layout.autoEdges=(layout.autoEdges ?? []).filter(key=>key!==edge.key);
+  if (layout.edgeStyles) delete layout.edgeStyles[edge.key];
+  hoveredEdge = null;
+  $('hint').textContent = 'Connection removed · Undo available';
+  saveEdit(before);
+}
+function focusNextUnread() {
+  const ids=unreadIds();
+  if(!ids.length) return;
+  const id=ids[newNavIndex++%ids.length];
+  const target=toScreen(layout.spots[id].position);
+  const {width,height}=dimension();
+  view.x+=width/2-target.x;
+  view.y+=height/2-target.y;
+  selected=id;
+  draw();
+}
+$('new-nav').onclick=focusNextUnread;
+function focusSpot(id) {
+  if (!id || !layout.spots[id]) return;
+  const target=toScreen(layout.spots[id].position);
+  const {width,height}=dimension();
+  view.x+=width/2-target.x;
+  view.y+=height/2-target.y;
+  startArrivalAnimation([id]);
+}
+$('branch-anchor').onclick=()=>{
+  if(!selected) return;
+  const before=structuredClone(layout);
+  layout.branchAnchor=layout.branchAnchor===selected ? null : selected;
+  $('hint').textContent=layout.branchAnchor ? 'The next Q&A will branch from this node' : 'Branch origin cleared';
+  saveEdit(before);
+};
+$('subtree-select').onclick=()=>{
+  if(!selected) return;
+  if(subtreeRoot===selected) clearSubtreeSelection();
+  else {
+    subtreeRoot=selected;
+    subtreeSelection.clear();
+    for(const id of descendants(selected)) subtreeSelection.add(id);
+  }
+  $('hint').textContent=subtreeRoot ? `${subtreeSelection.size} nodes selected · Drag any selected node to move the subtree` : 'Subtree selection cleared';
+  draw();
+};
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&subtreeRoot) {clearSubtreeSelection(); $('hint').textContent='Subtree selection cleared'; draw();}
+});
+function choose(id) {
+  if(subtreeRoot&&(!id||!subtreeSelection.has(id))) clearSubtreeSelection();
+  if(id) markSeen(id);
+  if (linking != null && id && !linking) {
+    linking = id; selected = id;
+    $('hint').textContent = 'Select the second node';
+    draw();
+  } else if (linking && id && id !== linking) {
+    const before = structuredClone(layout);
+    const linked = layout.edges.some(edge => edge[0] === linking && edge[1] === id);
+    try {
+      layout.edges = toggleLink(layout.edges, linking, id);
+    } catch (error) {
+      $('hint').textContent = error.message;
+      return;
+    }
+    const keys = new Set(layout.edges.map(([from, to]) => edgeKey(from, to)));
+    layout.edgeStyles = Object.fromEntries(Object.entries(layout.edgeStyles ?? {}).filter(([key]) => keys.has(key)));
+    layout.autoEdges=(layout.autoEdges ?? []).filter(key=>keys.has(key));
+    linking = null;
+    selected = id;
+    $('hint').textContent = linked ? 'Connection removed' : 'Nodes connected';
+    saveEdit(before);
+  } else {
+    selected = id;
+    draw();
+  }
+}
+$('pick').onchange = () => {
+  const id=$('pick').value || null;
+  choose(id);
+  if(id) {
+    focusSpot(id);
+    $('hint').textContent='Selected Q&A centered';
+    draw();
+  }
+};
+$('link').onclick = () => {
+  linking = linking != null ? null : (selected || '');
+  $('hint').textContent = linking ? 'Select the second node' : linking === '' ? 'Select the first node' : 'Drag to arrange · Scroll to zoom · Ctrl-click to connect';
+  draw();
+};
+$('temp').onclick = () => {
+  if (!selected) return;
+  const before = structuredClone(layout);
+  const targets=selectedTargets();
+  const starred=!targets.every(id=>layout.spots[id]?.temp);
+  for(const id of targets) if(layout.spots[id]) layout.spots[id].temp=starred;
+  $('hint').textContent=targets.length>1
+    ? `${targets.length} subtree nodes ${starred?'starred':'unstarred'}`
+    : starred?'Node starred':'Star removed';
+  saveEdit(before);
+};
+$('hide').onclick = () => {
+  if (!selected) return;
+  const before = structuredClone(layout);
+  const targets = selectedTargets();
+  const deprecate = !targets.every(id => layout.spots[id]?.hidden);
+  for (const id of targets) {
+    if (layout.spots[id]) layout.spots[id].hidden = deprecate;
+  }
+  if (linking && targets.includes(linking) && deprecate) linking = null;
+  const group = targets.length > 1;
+  $('hint').textContent = deprecate
+    ? group ? `${targets.length} subtree nodes deprecated · Click again to restore` : 'Node deprecated · Click again to restore'
+    : group ? `${targets.length} subtree nodes restored` : 'Node restored';
+  $('hide').setAttribute('aria-label',deprecate?'Restore selected nodes':'Deprecate selected nodes');
+  $('hide').title=deprecate?'Restore selected nodes':'Deprecate selected nodes';
+  saveEdit(before);
+};
+
+$('spot-color').onchange = event => {
+  if (!selected) return;
+  const before = structuredClone(layout);
+  const targets=selectedTargets();
+  for(const id of targets) if(layout.spots[id]) layout.spots[id].color=event.target.value;
+  $('hint').textContent=targets.length>1 ? `${targets.length} subtree node colors updated` : 'Node color updated';
+  saveEdit(before);
+};
+$('palette').onclick = event => {
+  const swatch = event.target.closest('.swatch');
+  if (!swatch || !selected) return;
+  const before = structuredClone(layout);
+  const targets=selectedTargets();
+  for(const id of targets) if(layout.spots[id]) layout.spots[id].color=swatch.dataset.color;
+  $('hint').textContent=targets.length>1 ? `${targets.length} subtree node colors updated` : 'Node color updated';
+  saveEdit(before);
+};
+$('edge-color').onchange = event => {
+  const incoming = incomingEdge();
+  if (!incoming) return;
+  const before = structuredClone(layout);
+  const key = edgeKey(...incoming);
+  layout.edgeStyles ??= {};
+  layout.edgeStyles[key] = {...layout.edgeStyles[key], color:event.target.value};
+  saveEdit(before);
+};
+
+function coords(event) {
+  const rect = dimension();
+  return [event.clientX - rect.left, event.clientY - rect.top];
+}
+canvas.addEventListener('pointerdown', event => {
+  if (gesture || event.button > 1) return;
+  cancelAnimationFrame(fitFrame);
+  canvas.classList.remove('edge-hover'); canvas.style.cursor = '';
+  const [x, y] = coords(event);
+  const id = event.button === 0 && !event.shiftKey ? hit(x, y) : null;
+  const edgeTarget = !id && event.button === 0 ? hitEdge(x, y) : null;
+  if (edgeTarget && linking == null) { disconnect(edgeTarget); return; }
+  if (id && event.ctrlKey) {
+    event.preventDefault();
+    if (linking != null) choose(id);
+    else {
+      linking = id;
+      selected = id;
+      $('hint').textContent = 'Ctrl-click another node';
+      draw();
+    }
+    return;
+  }
+  if (id && linking != null) { choose(id); return; }
+  const edge = !id && !linking && event.button === 0 && edgeHandle &&
+    Math.hypot(x-edgeHandle.x,y-edgeHandle.y) <= 12 ? edgeHandle.key : null;
+  const movingIds=id ? (subtreeSelection.has(id)?[...subtreeSelection]:[id]) : [];
+  gesture = {
+    pointer: event.pointerId, x, y, id, edge, moved: false, view: {...view},
+    positions:Object.fromEntries(movingIds.map(key=>[key,[...layout.spots[key].position]])), scale: scale(),
+    before: id || edge ? structuredClone(layout) : null
+  };
+  canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener('pointermove', event => {
+  const [x, y] = coords(event);
+  if (!gesture) {
+    const next = hit(x, y);
+    const nextEdge = next ? null : hitEdge(x, y);
+    canvas.classList.toggle('edge-hover', Boolean(nextEdge));
+    canvas.style.cursor = nextEdge ? '' : next ? 'pointer' : '';
+    if (hovered !== next || hoveredEdge?.key !== nextEdge?.key || Math.hypot((hoveredEdge?.x??0)-(nextEdge?.x??0),(hoveredEdge?.y??0)-(nextEdge?.y??0)) > 4) {
+      hovered = next; hoveredEdge = nextEdge; draw();
+    }
+    return;
+  }
+  if (gesture.pointer !== event.pointerId) return;
+  const dx = x - gesture.x, dy = y - gesture.y;
+  if (!gesture.moved && Math.hypot(dx, dy) < 4) return;
+  gesture.moved = true;
+  if (gesture.edge) {
+    layout.edgeStyles ??= {};
+    const base = gesture.before.edgeStyles?.[gesture.edge]?.bend ?? [0, 0];
+    layout.edgeStyles[gesture.edge] = {...layout.edgeStyles[gesture.edge],
+      bend:[base[0]+dx/gesture.scale,base[1]+dy/gesture.scale]};
+  } else if (gesture.id) {
+    selected = gesture.id;
+    for(const [id,position] of Object.entries(gesture.positions)) {
+      layout.spots[id].position=[position[0]+dx/gesture.scale,position[1]+dy/gesture.scale];
+    }
+  } else {
+    view.x = gesture.view.x + dx;
+    view.y = gesture.view.y + dy;
+  }
+  draw();
+});
+function finishGesture(event, cancelled) {
+  if (gesture?.pointer !== event.pointerId) return;
+  const ended = gesture;
+  gesture = null;
+  if (ended.edge) {
+    if (ended.moved && !cancelled) saveEdit(ended.before);
+    else if (cancelled) { layout.edgeStyles = ended.before.edgeStyles; draw(); }
+    return;
+  }
+  if (ended.id && ended.moved && cancelled) {
+    for(const [id,position] of Object.entries(ended.positions)) layout.spots[id].position=position;
+    draw();
+  } else if (ended.id && ended.moved) {
+    for(const id of Object.keys(ended.positions)) layout.spots[id].manual=true;
+    saveEdit(ended.before);
+  } else if (!cancelled && !ended.moved) {
+    choose(ended.id);
+  }
+}
+canvas.addEventListener('pointerup', event => finishGesture(event, false));
+canvas.addEventListener('pointercancel', event => finishGesture(event, true));
+canvas.addEventListener('pointerleave', () => { hovered = hoveredEdge = null; canvas.classList.remove('edge-hover'); canvas.style.cursor=''; draw(); });
+canvas.addEventListener('wheel', event => {
+  event.preventDefault();
+  cancelAnimationFrame(fitFrame);
+  const [x, y] = coords(event);
+  const {width, height} = dimension();
+  const zoom = Math.max(0.008, Math.min(9, view.zoom * Math.exp(-event.deltaY * 0.0015)));
+  const factor = zoom / view.zoom;
+  view.x = x - width / 2 - (x - width / 2 - view.x) * factor;
+  view.y = y - height / 2 - (y - height / 2 - view.y) * factor;
+  view.zoom = zoom;
+  draw();
+}, {passive: false});
+
+function showDetail(id) {
+  const node = data?.nodes[id];
+  if (!node) return;
+  opened = id;
+  $('question').textContent = node.question;
+  $('answer').textContent = node.answer || 'Waiting for a response…';
+  if (!$('detail').open) {
+    $('location-status').textContent = '';
+    $('detail').querySelector('.dialog-body').scrollTop = 0;
+    $('detail').showModal();
+  }
+}
+let savedCopyData=null;
+document.addEventListener('selectionchange',()=>{
+  const selection=getSelection();
+  if(!selection||selection.isCollapsed||!selection.rangeCount) return;
+  const range=selection.getRangeAt(0);
+  if(!$('detail').contains(range.commonAncestorContainer)) return;
+  const shell=document.createElement('div');
+  shell.append(range.cloneContents());
+  savedCopyData={text:selection.toString(),html:shell.innerHTML};
+});
+function showCopyMenu(event) {
+  if(!savedCopyData?.text||!$('detail').open) return;
+  event.preventDefault();
+  const menu=$('copy-menu');
+  menu.hidden=false;
+  const width=200,height=86;
+  menu.style.left=Math.min(event.clientX,innerWidth-width-8)+'px';
+  menu.style.top=Math.min(event.clientY,innerHeight-height-8)+'px';
+}
+$('detail').addEventListener('contextmenu',showCopyMenu);
+$('detail').addEventListener('pointerdown',event=>{if(event.button===2&&savedCopyData?.text) event.preventDefault();});
+$('detail').addEventListener('pointerup',event=>{if(event.button===2) showCopyMenu(event);});
+function closeCopyMenu() { $('copy-menu').hidden=true; }
+function selectedCopyData() {
+  return savedCopyData;
+}
+async function copySelection(plainOnly) {
+  const value=selectedCopyData();
+  if(!value?.text) return closeCopyMenu();
+  try {
+    if(!plainOnly&&navigator.clipboard?.write&&globalThis.ClipboardItem) {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/plain':new Blob([value.text],{type:'text/plain'}),
+        'text/html':new Blob([value.html],{type:'text/html'})
+      })]);
+    } else if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(value.text);
+    else document.execCommand('copy');
+    $('hint').textContent=plainOnly?'Plain text copied':'Selection copied';
+  } catch {
+    $('hint').textContent='Copy failed · Use Ctrl+C';
+  }
+  closeCopyMenu();
+}
+$('copy-rich').onclick=()=>void copySelection(false);
+$('copy-plain').onclick=()=>void copySelection(true);
+document.addEventListener('pointerdown',event=>{if(!$('copy-menu').contains(event.target)) closeCopyMenu();});
+$('detail').querySelector('.dialog-body').addEventListener('scroll',closeCopyMenu,{passive:true});
+$('detail').addEventListener('close', () => { opened = null; savedCopyData=null; closeCopyMenu(); });
+$('detail-button').onclick = () => { markSeen(selected); showDetail(selected); draw(); };
+async function locate(id) {
+  const node = data?.nodes[id];
+  if (!node) return;
+  const target = chat;
+  const located = await host.tabs.sendMessage(tabId, {type: 'atlas:focus', chat, keys: node.keys}).catch(() => false);
+  if (target !== chat) return;
+  if (located) {
+    $('detail').close();
+    $('hint').textContent = 'Original question located';
+  } else {
+    const message = 'The original question is not loaded yet. Scroll upward in the source conversation first.';
+    $('location-status').textContent = message;
+    $('hint').textContent = message;
+  }
+}
+$('locate').onclick = () => void locate(opened);
+$('locate').hidden = Boolean(host.native);
+canvas.addEventListener('dblclick', event => {
+  const id = hit(...coords(event));
+  if (host.native) showDetail(id);
+  else void locate(id);
+});
+
+async function update() {
+  const request = ++revision;
+  const [tab] = await host.tabs.query({active: true, currentWindow: true});
+  if (request !== revision) return;
+  const next = conversationId(tab?.url);
+  if (next !== chat) {
+    cancelAnimationFrame(fitFrame);
+    if ((gesture?.id || gesture?.edge) && gesture.moved) persist();
+    if (gesture && canvas.hasPointerCapture(gesture.pointer)) canvas.releasePointerCapture(gesture.pointer);
+    $('detail').close();
+    chat = next;
+    data = selected = linking = hovered = gesture = null;
+    layout = blank(); undo = []; view = defaultView();
+    clearSubtreeSelection();
+    arrivalAnimations.clear(); cancelAnimationFrame(arrivalFrame); arrivalFrame=undefined; newNavIndex=0;
+    readyLayout = hasFit = false;
+    $('hint').textContent = 'Drag nodes to move · Drag canvas to pan · Scroll to zoom';
+    draw();
+  }
+  tabId = tab?.id;
+  $('diagnostics').hidden = true;
+  if (!chat) {
+    $('title').textContent = 'Select a Codex conversation';
+    $('status').textContent = 'Waiting for a conversation';
+    return;
+  }
+  const key = 'atlas:chat:' + chat;
+  const local = layoutKey(chat);
+  const legacy = 'atlas:layout:' + chat;
+  await writes.catch(() => {});
+  const [saved, live] = await Promise.all([
+    host.storage.local.get(readyLayout ? key : [key, local, legacy]),
+    host.tabs.sendMessage(tabId, {type: 'atlas:status'}).catch(() => null)
+  ]);
+  if (request !== revision) return;
+  data = saved[key] ?? null;
+  if (!readyLayout) {
+    layout = saved[local] ?? migrate(saved[legacy], data?.order ?? []);
+    const initializeSeen=!Array.isArray(layout.seenIds);
+    const initializeChain=layout.autoChainVersion!==1;
+    const initializePalette=layout.paletteVersion!==4;
+    if(initializePalette) layout=upgradePalette(layout);
+    if(initializeSeen) layout={...layout,seenIds:[...(data?.order ?? [])]};
+    if(initializeChain) layout={...withSpots(layout,data?.order ?? []),autoChainVersion:1};
+    readyLayout = Boolean(data || saved[local]);
+    if (initializeSeen || initializeChain || initializePalette || (data && !saved[local])) persist();
+  }
+  const addedIds=(data?.order ?? []).filter(id=>!Object.hasOwn(layout.spots,id));
+  const nextLayout = addedIds.length ? appendTurns(layout,data.order,addedIds,data.nodes) : layout;
+  if (nextLayout.nextIndex !== layout.nextIndex) {
+    layout = nextLayout;
+    if(subtreeRoot && addedIds.some(id=>descendants(subtreeRoot).has(id))) {
+      subtreeSelection.clear();
+      for(const id of descendants(subtreeRoot)) subtreeSelection.add(id);
+    }
+    selected=addedIds.at(-1) ?? selected;
+    undo=[];
+    persist();
+    startArrivalAnimation(addedIds);
+  }
+  if (!hasFit && visibleIds().length) requestAnimationFrame(()=>{ if(!hasFit) fitWhenReady(); });
+  $('title').textContent = data?.title ?? tab.title ?? 'Codex conversation';
+  if (live?.error) $('status').textContent = 'Sync error: ' + live.error;
+  else if (!live) $('status').textContent = 'Refresh the source conversation to begin syncing';
+  else $('status').textContent = (live.label ? live.label + ' · ' : '') + (data?.order.length ?? 0) + ' Q&A recorded';
+  if (!live?.matched && live?.diagnostics) {
+    $('diagnostics').hidden = false;
+    $('counts').textContent = Object.entries(live.diagnostics).map(([name, count]) => name + ': ' + count).join('\n');
+  }
+  if (opened && data?.nodes[opened]) showDetail(opened);
+  draw();
+}
+host.storage.onChanged.addListener(changes => {
+  if (Object.keys(changes).some(key => key.startsWith('atlas:chat:'))) void update();
+});
+host.tabs.onActivated.addListener(() => void update());
+host.tabs.onUpdated.addListener((changed, info) => {
+  if (changed === tabId && (info.url || info.status === 'complete')) void update();
+});
+new ResizeObserver(()=>{ if(!hasFit) fitWhenReady(); else draw(); }).observe(canvas);
+setInterval(() => void update(), 2000);
+void update();
+</script>
+</body>
+</html>

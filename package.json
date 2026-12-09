@@ -1,0 +1,15 @@
+{
+  "name": "branchfold",
+  "version": "0.7.1",
+  "private": true,
+  "description": "Keep the thread. Shape the branches. A local-first visual workspace for AI conversations.",
+  "type": "module",
+  "scripts": {
+    "check": "node --check plugins/branchfold/server.mjs && node --check plugins/branchfold/history.mjs && node --check plugins/branchfold/layout-store.mjs && node scripts/check-versions.mjs",
+    "test": "node --test",
+    "verify": "npm run check && npm test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

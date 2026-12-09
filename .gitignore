@@ -1,0 +1,20 @@
+node_modules/
+*.log
+*.tmp
+*.failed
+.DS_Store
+Thumbs.db
+
+# Local user state and conversation-derived layout data
+.atlas-layouts/*
+!.atlas-layouts/.gitkeep
+
+# Local Codex/runtime files that may contain machine-specific state
+.codex/local*
+.env
+.env.*
+!.env.example
+
+# Test and coverage output
+coverage/
+.nyc_output/

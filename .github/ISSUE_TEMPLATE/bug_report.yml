@@ -1,0 +1,40 @@
+name: Bug report
+description: Report a reproducible Branchfold problem without sharing private conversation data.
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Remove private conversation text, local paths, and credentials before submitting.
+  - type: input
+    id: version
+    attributes:
+      label: Branchfold version
+      placeholder: 0.7.1
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: Windows version, Codex version, Node version
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true

@@ -1,0 +1,1 @@
+{"name":"branchfold-local","plugins":[{"name":"branchfold","source":{"source":"local","path":"./plugins/branchfold"},"policy":{"installation":"AVAILABLE","authentication":"ON_INSTALL"},"category":"Productivity"}]}
