@@ -141,7 +141,7 @@
   setInterval(() => void refresh(),3000);
 
   request('ui/initialize',{
-    protocolVersion:'2026-01-26',appInfo:{name:'Branchfold',version:'0.7.1'},appCapabilities:{}
+    protocolVersion:'2026-01-26',appInfo:{name:'Branchfold',version:'0.7.2'},appCapabilities:{}
   }).then(() => {
     bridged = true;
     applyCompatibilityResult();

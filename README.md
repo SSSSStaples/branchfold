@@ -6,7 +6,11 @@ Turn long AI coding conversations into a persistent, editable knowledge tree.
 
 Branchfold is a local-first Codex Desktop plugin that reads a conversation selected by the user, displays each Q&A as a node, and preserves the visual structure you create while the conversation continues.
 
-> Current status: `0.7.1` beta for Windows and Codex Desktop. This repository contains the release-ready open-source package; visual launch assets and clean-install verification remain before the first announced public release.
+> Current status: `0.7.2` beta for Windows and Codex Desktop. This repository contains the open-source development version; clean-install verification and additional launch assets remain in progress.
+
+![Branchfold conversation tree overview](docs/images/branchfold-overview.png)
+
+Each spot represents one Q&A. Follow the thread, branch from an earlier decision, and return to the context that matters.
 
 ## Why Branchfold
 
@@ -44,11 +48,25 @@ The current release supports Codex Desktop. Future work will explore adapters fo
 2. Keep the repository structure intact, including `.agents`, `.codex`, and `plugins`.
 3. Open the repository folder as a project in Codex Desktop.
 4. Restart Codex Desktop after installing or changing the plugin.
-5. Ask Codex to open Branchfold, then select the desired local conversation from the Branchfold header.
+5. Invoke `$branchfold` or ask Codex to open Branchfold, then select the desired local conversation from the Branchfold header.
 
 Branchfold launches its MCP server with `node` from your `PATH`; the plugin resolves `server.mjs` from its own installation directory. No machine-specific path should be required.
 
 The exact plugin installation flow may change while Codex Desktop plugin distribution evolves. The first public release will include a clean-install walkthrough with screenshots.
+
+## Use Branchfold across all projects
+
+The repository configuration makes Branchfold available while this project is open. For personal development across every Codex project, register the local checkout once in your global `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.branchfold]
+command = "node"
+args = ["ABSOLUTE_PATH_TO_BRANCHFOLD/plugins/branchfold/server.mjs"]
+startup_timeout_sec = 10
+tool_timeout_sec = 120
+```
+
+Keep the public repository portable; do not commit your personal absolute path. After changing the server, skill, or widget, restart Codex Desktop and use a new chat so the updated tools are loaded.
 
 ## Basic interaction
 

@@ -1,6 +1,7 @@
 {
   "name": "branchfold",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Keep the thread. Shape the branches. Organize local Codex conversations as a persistent visual tree.",
+  "skills": "./skills/",
   "mcpServers": "./.mcp.json"
 }

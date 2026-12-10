@@ -101,7 +101,7 @@ function handle({method,params}) {
   switch (method) {
     case 'initialize': return {
       protocolVersion:params?.protocolVersion ?? '2025-06-18',
-      capabilities:{tools:{},resources:{}},serverInfo:{name:'branchfold',version:'0.7.1'}
+      capabilities:{tools:{},resources:{}},serverInfo:{name:'branchfold',version:'0.7.2'}
     };
     case 'ping':return {};
     case 'tools/list':return {tools};

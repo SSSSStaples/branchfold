@@ -1,0 +1,4 @@
+interface:
+  display_name: "Open Branchfold"
+  short_description: "Open and organize AI conversation trees"
+  default_prompt: "Use $branchfold to open Branchfold."

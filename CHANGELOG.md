@@ -4,6 +4,18 @@ All notable changes to Branchfold will be documented in this file.
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-10
+
+### Added
+
+- Added the `$branchfold` skill as a concise way to open Branchfold.
+- Added a privacy-safe product screenshot and clearer local-development guidance.
+
+### Fixed
+
+- Restored a portable project-level MCP registration while keeping personal global configuration outside the repository.
+- Excluded local task artifacts and generated outputs from source control.
+
 ## [0.7.1] - 2026-12-09
 
 ### Brand

@@ -18,3 +18,7 @@ Thumbs.db
 # Test and coverage output
 coverage/
 .nyc_output/
+
+# Local task artifacts and generated deliverables
+/output/
+/tmp/

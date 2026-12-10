@@ -1,6 +1,6 @@
 {
   "name": "branchfold",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "private": true,
   "description": "Keep the thread. Shape the branches. A local-first visual workspace for AI conversations.",
   "type": "module",

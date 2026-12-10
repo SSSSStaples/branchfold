@@ -1,2 +1,10 @@
 [plugins."branchfold@branchfold-local"]
 enabled = true
+
+# Portable project-level fallback. Codex starts MCP servers from the project root,
+# so this avoids machine-specific Node.js and repository paths.
+[mcp_servers.branchfold]
+command = "node"
+args = ["plugins/branchfold/server.mjs"]
+startup_timeout_sec = 10
+tool_timeout_sec = 120
