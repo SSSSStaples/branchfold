@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {appendFileSync, readFileSync} from 'node:fs';
 import {configuredSources} from './sources.mjs';
 import {platforms} from './adapters.mjs';
 import {loadLayout, saveLayout} from './layout-store.mjs';
@@ -11,13 +11,23 @@ const mimeType = 'text/html;profile=mcp-app';
 const widgetUrl = new URL('./widget.html', import.meta.url);
 const ui = {prefersBorder: true};
 const resource = {uri, name: 'Branchfold conversation tree', mimeType, _meta: {ui}};
-const appMeta = {
+const antigravityMode = process.argv.includes('--antigravity');
+const appMeta = antigravityMode ? {
   ui: {resourceUri: uri},
   'openai/outputTemplate': uri,
   'com.google.antigravity/ui': {
     entrypoints: [{type: 'aux_pane', title: 'Branchfold', hideFloatingComposer: true}]
   }
-};
+} : {ui: {resourceUri: uri}, 'openai/outputTemplate': uri};
+const debugLog = process.env.BRANCHFOLD_DEBUG_LOG?.trim();
+function trace(method, params, status) {
+  if (!debugLog) return;
+  const detail = method === 'tools/call' ? String(params?.name || '')
+    : method === 'resources/read' ? String(params?.uri || '') : '';
+  try {
+    appendFileSync(debugLog, `${new Date().toISOString()} ${String(method || 'unknown')}${detail ? ' ' + detail : ''} ${status}\n`);
+  } catch { /* Never interrupt MCP responses if debug logging fails. */ }
+}
 const readOnly = {readOnlyHint: true, destructiveHint: false, openWorldHint: false};
 const tools = [{
   name: 'show_branchfold',
@@ -169,11 +179,24 @@ if(process.argv.includes('--local')) {
 } else for await (const line of createInterface({input:process.stdin,crlfDelay:Infinity})) {
   let request;
   try {request=JSON.parse(line);} catch {continue;}
-  if (!request || !Object.hasOwn(request,'id')) continue;
+  if (!request) continue;
+  if (!Object.hasOwn(request,'id')) {
+    trace(request.method,request.params,'notify');
+    continue;
+  }
   let response;
   try {
     const result=handle(request);
-    response=result===undefined ? {error:{code:-32601,message:'Unknown method or resource'}} : {result};
-  } catch {response={error:{code:-32603,message:'Branchfold local operation failed'}};}
+    if (result===undefined) {
+      trace(request.method,request.params,'unhandled');
+      response={error:{code:-32601,message:'Unknown method or resource'}};
+    } else {
+      trace(request.method,request.params,result?.isError ? 'tool_error' : 'ok');
+      response={result};
+    }
+  } catch {
+    trace(request.method,request.params,'exception');
+    response={error:{code:-32603,message:'Branchfold local operation failed'}};
+  }
   process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:request.id,...response})+'\n');
 }

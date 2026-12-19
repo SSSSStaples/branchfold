@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,rmSync,writeFileSync,appendFileSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,readFileSync,rmSync,writeFileSync,appendFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
@@ -82,13 +82,17 @@ test('duplicate source keys and replaced snapshots cannot redirect existing sess
   put('another');
   assert.throws(()=>src.read(id),/changed/);
 });
-test('tools/list preserves Codex/ChatGPT metadata and declares Antigravity aux_pane entrypoint',()=>{
-  const output=execFileSync(process.execPath,[server],{encoding:'utf8',input:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})+'\n'});
-  const {result:{tools}}=JSON.parse(output.trim());
-  const showTool=tools.find(t=>t.name==='show_branchfold');
-  assert.equal(showTool._meta.ui.resourceUri,'ui://widget/branchfold-tree-v25.html');
-  assert.equal(showTool._meta['openai/outputTemplate'],'ui://widget/branchfold-tree-v25.html');
-  assert.deepEqual(showTool._meta['com.google.antigravity/ui'].entrypoints,[{type:'aux_pane',title:'Branchfold',hideFloatingComposer:true}]);
+test('tools/list isolates Antigravity aux_pane metadata to --antigravity mode',t=>{
+  const root=fixture(t);
+  const logFile=join(root,'mcp-debug.log');
+  const req=JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})+'\n';
+  const codexOut=execFileSync(process.execPath,[server],{encoding:'utf8',input:req,env:{...process.env,BRANCHFOLD_DEBUG_LOG:logFile}});
+  const codexShow=JSON.parse(codexOut.trim()).result.tools.find(tool=>tool.name==='show_branchfold');
+  assert.deepEqual(codexShow._meta,{ui:{resourceUri:'ui://widget/branchfold-tree-v25.html'},'openai/outputTemplate':'ui://widget/branchfold-tree-v25.html'});
+  const agyOut=execFileSync(process.execPath,[server,'--antigravity'],{encoding:'utf8',input:req});
+  const agyShow=JSON.parse(agyOut.trim()).result.tools.find(tool=>tool.name==='show_branchfold');
+  assert.deepEqual(agyShow._meta['com.google.antigravity/ui'].entrypoints,[{type:'aux_pane',title:'Branchfold',hideFloatingComposer:true}]);
+  assert.match(readFileSync(logFile,'utf8'),/tools\/list ok/);
 });
 test('show_branchfold opens the sample tree when arguments are omitted or null',t=>{
   const root=fixture(t);
