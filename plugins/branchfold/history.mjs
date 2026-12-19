@@ -71,17 +71,34 @@ export function turnsFrom(text) {
   return rows.map(({origin,...row})=>row);
 }
 
-function preview(path) {
+function preview(path,titles) {
   const fd=openSync(path,'r');
   try {
-    const buffer=Buffer.alloc(48*1024);
+    const buffer=Buffer.allocUnsafe(48*1024);
     const n=readSync(fd,buffer,0,buffer.length,0);
-    const text=buffer.subarray(0,n).toString('utf8');
-    const meta=eachRecord(text).find(record=>record.type==='session_meta')?.payload;
+    let text=buffer.subarray(0,n).toString('utf8');
+    const extend=()=>{
+      const rest=Buffer.allocUnsafe(208*1024);
+      const count=readSync(fd,rest,0,rest.length,n);
+      text=Buffer.concat([buffer,rest.subarray(0,count)]).toString('utf8');
+    };
+    const longMeta=n===buffer.length&&!text.includes('\n');
+    if(longMeta) extend();
+    const meta=eachRecord(text.split('\n',1)[0])[0]?.payload;
+    if(meta?.source?.subagent?.other==='guardian') return null;
+    const session=typeof meta?.id==='string' ? meta.id : basename(path).match(/-([\da-f-]{36})\.jsonl$/i)?.[1]??'';
+    let first='';
+    if(!titles.has(session)) {
+      first=turnsFrom(text)[0]?.question;
+      if(!first&&!longMeta&&n===buffer.length) {
+        extend();
+        first=turnsFrom(text)[0]?.question;
+      }
+    }
     return {
-      session:typeof meta?.id==='string' ? meta.id : '',
+      session,
       project:typeof meta?.cwd==='string' ? basename(meta.cwd.replace(/\\/g,'/')) : '',
-      first:turnsFrom(text)[0]?.question.replace(/\s+/g,' ').slice(0,55) ?? ''
+      first:first?.replace(/\s+/g,' ').slice(0,55) ?? ''
     };
   } finally {closeSync(fd);}
 }
@@ -103,14 +120,15 @@ export function listSessions() {
       }
     }
   }
-  const inspected=candidates.sort((a,b)=>b.mtime-a.mtime).slice(0,100).flatMap(item=>{
+  const titles=sessionTitles();
+  const inspected=candidates.sort((a,b)=>b.mtime-a.mtime).flatMap(item=>{
     try {
-      const details=preview(item.path);
+      const details=preview(item.path,titles);
+      if(!details) return [];
       return [{...item,...details}];
     } catch {return [];}
   });
   const groups=new Map();
-  const titles=sessionTitles();
   for (const item of inspected) {
     const key=item.session||item.path;
     if(!groups.has(key)) groups.set(key,[]);
@@ -125,13 +143,15 @@ export function listSessions() {
     const group={id:canonical,session,title,paths:files.map(file=>file.path),mtime:latest.mtime,
       project:files.find(file=>file.project)?.project||'',
       first:files.find(file=>file.first)?.first||''};
+    if(!title&&!group.first) return null;
     entries.set(canonical,group);
     for(const file of files) entries.set(file.id,group);
     return {id:canonical,mtime:group.mtime,project:group.project,first:title||group.first};
-  }).sort((a,b)=>b.mtime-a.mtime).slice(0,50);
+  }).filter(Boolean).sort((a,b)=>b.mtime-a.mtime);
 }
 
 export function readSession(id, since) {
+  if(!entries.has(id)&&/^[a-f0-9]{32}$/.test(id)) listSessions();
   const file=entries.get(id);
   if (!file) throw Error('No conversation selected. Refresh the local conversation list first.');
   const parts=file.paths.map(path=>({path,info:lstatSync(path)}));

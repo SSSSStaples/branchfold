@@ -34,7 +34,7 @@
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         awaiters.delete(id);
-        reject(Error('桌面端未回应'));
+        reject(Error('The desktop host did not respond'));
       }, 6000);
       awaiters.set(id, message => {
         clearTimeout(timer);
@@ -78,9 +78,8 @@
           for (const [key,layout] of Object.entries(values)) {
             if (!key.startsWith('atlas:tree:')) continue;
             const chat = key.slice('atlas:tree:'.length);
-            if (!bridged) throw Error('界面尚未连接');
-            const result = await request('tools/call',{name:'save_branchfold_layout',arguments:{chat,layout}});
-            if (result?.isError || !result?.structuredContent?.saved) throw Error('星图保存失败');
+            const result = await appCall('save_branchfold_layout',{chat,layout});
+            if (!result?.saved) throw Error('Could not save the Branchfold layout');
             initial.set(key,layout);
           }
         }
@@ -88,37 +87,46 @@
     }
   };
   async function appCall(name, args) {
-    if (!bridged) throw Error('Codex 界面还未连接');
-    const result = await request('tools/call',{name,arguments:args});
-    if (result?.isError) throw Error(result.content?.[0]?.text || '读取失败');
-    if (!result?.structuredContent) throw Error('没有收到本机数据');
+    const result = bridged ? await request('tools/call',{name,arguments:args})
+      : await window.openai?.callTool?.(name,args);
+    if (!result) throw Error('Disconnected · Click refresh to reconnect.');
+    if (result?.isError) throw Error(result.content?.[0]?.text || 'Could not read local data');
+    if (!result?.structuredContent) throw Error('No local data was returned');
     return result.structuredContent;
   }
-  async function refresh(manual = false) {
+  async function refresh(manual = false, reloadList = false) {
     if (inFlight) return;
     if (!picked && !manual) return;
     const target = picked;
     inFlight = true;
     refreshButton.disabled = true;
-    if (manual) syncStatus.textContent = '刷新中…';
+    if (manual) syncStatus.textContent = 'Refreshing…';
     try {
-      if (!target) {
-        const {sessions} = await appCall('list_branchfold_sessions',{});
-        sessionSelect.replaceChildren(new Option('选择要同步的本机会话',''),...sessions.map(entry => {
+      if (!target || reloadList) {
+        const {sessions,unavailable=[]} = await appCall('list_branchfold_sessions',{});
+        sessionSelect.replaceChildren(new Option('Select a local conversation',''),...sessions.map(entry => {
           const when = new Date(entry.mtime).toLocaleString([], {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-          return new Option([when,entry.project,entry.first].filter(Boolean).join(' · '),entry.id);
+          return new Option([entry.platform,when,entry.project,entry.first].filter(Boolean).join(' · '),entry.id);
         }));
-        syncStatus.textContent = sessions.length ? '请选择与你当前聊天匹配的本机会话。'
-          : '未找到本机记录。只存在于云端的会话不会列在这里。';
-      } else {
+        if(target && !sessions.some(entry=>entry.id===target)) sessionSelect.add(new Option('Current conversation',target));
+        sessionSelect.value = target;
+        if(!target&&!unavailable.length&&sessions.length===1&&sessions[0].snapshot) {
+          sessionSelect.value=sessions[0].id;
+          sessionSelect.onchange();
+          return;
+        }
+        syncStatus.textContent = unavailable.length ? 'Check local sources · '+unavailable.join(', ') : sessions.length ? 'Select the local conversation that matches this chat.'
+          : 'No local sessions found. Cloud-only conversations are not listed.';
+      }
+      if (target && target === picked) {
         const payload = await appCall('read_branchfold_session',{id:target,since:manual ? undefined : knownRevision});
         if (picked !== target) return;
         knownRevision = payload.revision;
         if (!payload.unchanged && applyResult(payload)) {
-          syncStatus.textContent = payload.data.order.length ? '已同步 · ' + new Date().toLocaleTimeString()
-            : '已连接，等待第一轮问答写入本机记录。';
+          syncStatus.textContent = payload.snapshot ? payload.label+' · Local file only' : payload.data.order.length ? 'Synced · ' + new Date().toLocaleTimeString()
+            : 'Connected · Waiting for the first local Q&A.';
         } else if (manual) {
-          syncStatus.textContent = '已检查本机会话。';
+          syncStatus.textContent = 'Local conversation checked.';
         }
       }
     } catch (error) {
@@ -129,27 +137,36 @@
       if (picked !== target) void refresh(Boolean(picked));
     }
   }
-  refreshButton.onclick = () => void refresh(true);
+  refreshButton.onclick = () => bridged ? refresh(true,true) : connect();
   sessionSelect.onchange = () => {
     picked = sessionSelect.value;
     knownRevision = undefined;
     current = undefined;
     for (const notify of listeners) notify({'atlas:chat:reset': {}});
     if (picked) void refresh(true);
-    else syncStatus.textContent = '请选择本机会话，或点「刷新」更新列表。';
+    else syncStatus.textContent = 'Select a conversation or refresh the list.';
   };
   setInterval(() => void refresh(),3000);
 
-  request('ui/initialize',{
-    protocolVersion:'2026-01-26',appInfo:{name:'Branchfold',version:'0.7.2'},appCapabilities:{}
-  }).then(() => {
-    bridged = true;
-    applyCompatibilityResult();
-    send({method:'ui/notifications/initialized'});
-    void refresh(true);
-    send({method:'ui/notifications/size-changed',params:{height:Math.max(420,document.documentElement.scrollHeight)}});
-  }).catch(() => {
-    const status = document.getElementById('hint');
-    if (status) status.textContent = 'Codex 界面未完成连接。';
-  });
+  async function connect() {
+    refreshButton.disabled = true;
+    syncStatus.textContent = 'Connecting to Branchfold…';
+    try {
+      await request('ui/initialize',{
+        protocolVersion:'2026-01-26',appInfo:{name:'Branchfold',version:'0.9.0'},appCapabilities:{}
+      });
+      bridged = true;
+      applyCompatibilityResult();
+      send({method:'ui/notifications/initialized'});
+      send({method:'ui/notifications/size-changed',params:{height:Math.max(420,document.documentElement.scrollHeight)}});
+    } catch {
+      if (!window.openai?.callTool) {
+        syncStatus.textContent = 'Disconnected · Click refresh to reconnect.';
+        refreshButton.disabled = false;
+        return;
+      }
+    }
+    await refresh(true,true);
+  }
+  void connect();
 })();

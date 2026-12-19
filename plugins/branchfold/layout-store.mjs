@@ -33,6 +33,7 @@ export function sanitizeLayout(layout) {
   }
   const result = {schemaVersion:LAYOUT_SCHEMA_VERSION,spots,edges,edgeStyles,nextIndex:layout.nextIndex};
   if (['light','cream','sage'].includes(layout.theme)) result.theme=layout.theme;
+  if (typeof layout.grouping==='boolean') result.grouping=layout.grouping;
   if (Number.isSafeInteger(layout.paletteVersion) && layout.paletteVersion >= 0) result.paletteVersion=layout.paletteVersion;
   if (Number.isSafeInteger(layout.autoChainVersion) && layout.autoChainVersion >= 0) result.autoChainVersion=layout.autoChainVersion;
   if (typeof layout.branchAnchor === 'string' && Object.hasOwn(spots,layout.branchAnchor)) result.branchAnchor=layout.branchAnchor;

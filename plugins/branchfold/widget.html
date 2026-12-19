@@ -54,6 +54,16 @@ body[data-theme=sage] #theme-dot{background:#cdddc9}
 #sky{position:absolute;z-index:0;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 42%,#fff 0,#fff 38%,#f5f5f7 100%)}
 #map{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:grab}
 #map:active{cursor:grabbing}
+#grouping{font-size:11px;padding:0 8px}
+#grouping[aria-pressed=true]{background:#e0eeff;color:#095ebd}
+#clusters button{position:absolute;height:24px;padding:0 8px;background:white;box-shadow:0 1px 6px #0002;border:1px solid #0002;font-size:11px;font-weight:650;white-space:nowrap}
+#clusters button:hover,#clusters [aria-expanded=true]{background:#edf5ff;border-color:#0071e3}
+#clusters span,.group-unread{color:#0066ce;font-weight:650}
+#group-panel{position:absolute;z-index:12;width:min(320px,94%);max-height:65%;overflow:auto;overscroll-behavior:contain;background:#fff;border:1px solid #0002;border-radius:16px;box-shadow:0 10px 34px #0002;padding:0 6px 6px}
+#group-panel header{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:#fff;font-size:12px}
+#group-items button{display:flex;align-items:baseline;gap:9px;width:100%;text-align:left;height:auto;padding:10px 8px;background:white;line-height:1.5;overflow-wrap:anywhere}
+#group-items button:hover{background:#eef5ff}
+#group-items span{min-width:24px;font-variant-numeric:tabular-nums}
 #map.edge-hover{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='11' fill='white' stroke='%23e5484d' stroke-width='2'/%3E%3Cpath d='M9 9l10 10M19 9 9 19' stroke='%23e5484d' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E") 14 14,crosshair}
 body[data-theme=cream]{background:#eadfce}
 body[data-theme=cream] header,body[data-theme=cream] .controls,body[data-theme=cream] .toolbar{background:#f6efe5ee}
@@ -66,6 +76,7 @@ body[data-theme=sage] #sky{background:radial-gradient(circle at 50% 42%,#f4f8f1 
 #empty{inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .toolbar{position:absolute;z-index:10;top:14px;left:50%;transform:translateX(-50%);display:flex!important;visibility:visible;opacity:1;align-items:center;gap:2px;padding:4px;border:1px solid #00000018;border-radius:13px;background:#fffffff5;box-shadow:0 8px 28px #00000020;backdrop-filter:saturate(180%) blur(18px)}
 .toolbar .views{display:flex;gap:2px}
+#zoom-info{align-self:center;padding:0 6px;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:help;color:var(--muted)}
 .toolbar button{background:transparent}
 .toolbar button:hover:enabled{background:#e8e8ed}
 .controls{position:absolute;z-index:10;left:50%;bottom:14px;transform:translateX(-50%);display:flex!important;visibility:visible;opacity:1;align-items:center;gap:7px;width:min(calc(100% - 24px),780px);padding:7px;border:1px solid #00000018;border-radius:15px;background:#fffffff5;box-shadow:0 10px 34px #00000024;backdrop-filter:saturate(180%) blur(20px)}
@@ -93,7 +104,7 @@ dialog::backdrop{background:#0005;backdrop-filter:blur(4px)}
 dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anywhere}
 #answer{white-space:pre-wrap;overflow-wrap:anywhere}
 #locate{color:#fff;background:var(--accent)}
-.copy-menu{position:fixed;z-index:30;display:grid;min-width:190px;padding:5px;border:1px solid #00000018;border-radius:12px;background:#fffffff8;box-shadow:0 12px 38px #0003;backdrop-filter:blur(20px)}
+.copy-menu{position:absolute;z-index:30;display:grid;width:min(178px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;grid-template-columns:minmax(0,1fr);padding:4px;border:1px solid #00000018;border-radius:11px;background:#fffffff8;box-shadow:0 4px 16px #0002;backdrop-filter:blur(20px)}
 .copy-menu[hidden]{display:none}
 .copy-menu button{justify-content:flex-start;width:100%;padding:8px 11px;border-radius:8px;background:transparent;text-align:left}
 .copy-menu button:hover{background:#0000000b}
@@ -118,22 +129,29 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
 <header>
   <div class="brand">
     <strong>Branchfold</strong>
-    <h1 id="title">Select a Codex conversation</h1>
+    <h1 id="title">Select a conversation</h1>
     <p id="status" role="status">Waiting for a conversation</p>
   </div>
   <details id="diagnostics" hidden><summary>Sync diagnostics</summary><pre id="counts"></pre></details>
   <div class="native-sync"><select id="local-session" aria-label="Select local conversation"><option value="">Select conversation</option></select><button id="native-refresh" class="icon-button" type="button" aria-label="Refresh conversations" title="Refresh conversations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v5h-5"/><path d="M18.1 15a7 7 0 1 1-.6-7.4L20 10"/></svg></button></div>
-  <p id="native-sync-status" role="status">Waiting for Codex</p>
+  <p id="native-sync-status" role="status">Waiting for Branchfold</p>
 </header>
 <main class="workspace">
   <div id="sky">
     <canvas id="map" aria-label="Conversation tree. Drag the canvas to pan and drag a node to move it."></canvas>
     <div id="caption" hidden></div>
+    <div id="clusters"></div>
     <div id="empty">Select a conversation to begin</div>
   </div>
+  <aside id="group-panel" aria-label="Expanded group" hidden>
+    <header><strong id="group-title"></strong><button id="group-close" aria-label="Collapse group">×</button></header>
+    <div id="group-items"></div>
+  </aside>
   <div class="toolbar" aria-label="Canvas controls">
     <button id="arrange" type="button" hidden aria-label="Arrange layout"></button>
     <div class="views">
+      <span id="zoom-info" tabindex="0" title="Nearby runs of 3+ nodes group automatically. Click ×N to browse the group. Blue counts show unread questions.">100%</span>
+      <button id="grouping" type="button" aria-pressed="true" title="Toggle automatic grouping for this conversation">Auto</button>
       <button id="fit" class="icon-button" type="button" aria-label="Fit all" title="Fit all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4"/><circle cx="12" cy="12" r="2.5"/></svg></button>
       <button id="new-nav" type="button" aria-label="Find new Q&A" title="Find new Q&A" hidden><span class="new-dot" aria-hidden="true"></span><span id="new-count">0</span></button>
       <button id="theme" class="icon-button" type="button" aria-label="Change background" title="Change background"><span id="theme-dot" aria-hidden="true"></span></button>
@@ -259,9 +277,8 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
           for (const [key,layout] of Object.entries(values)) {
             if (!key.startsWith('atlas:tree:')) continue;
             const chat = key.slice('atlas:tree:'.length);
-            if (!bridged) throw Error('The interface is not connected yet');
-            const result = await request('tools/call',{name:'save_branchfold_layout',arguments:{chat,layout}});
-            if (result?.isError || !result?.structuredContent?.saved) throw Error('Could not save the Branchfold layout');
+            const result = await appCall('save_branchfold_layout',{chat,layout});
+            if (!result?.saved) throw Error('Could not save the Branchfold layout');
             initial.set(key,layout);
           }
         }
@@ -269,13 +286,14 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
     }
   };
   async function appCall(name, args) {
-    if (!bridged) throw Error('The Codex interface is not connected yet');
-    const result = await request('tools/call',{name,arguments:args});
+    const result = bridged ? await request('tools/call',{name,arguments:args})
+      : await window.openai?.callTool?.(name,args);
+    if (!result) throw Error('Disconnected · Click refresh to reconnect.');
     if (result?.isError) throw Error(result.content?.[0]?.text || 'Could not read local data');
     if (!result?.structuredContent) throw Error('No local data was returned');
     return result.structuredContent;
   }
-  async function refresh(manual = false) {
+  async function refresh(manual = false, reloadList = false) {
     if (inFlight) return;
     if (!picked && !manual) return;
     const target = picked;
@@ -283,20 +301,28 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
     refreshButton.disabled = true;
     if (manual) syncStatus.textContent = 'Refreshing…';
     try {
-      if (!target) {
-        const {sessions} = await appCall('list_branchfold_sessions',{});
+      if (!target || reloadList) {
+        const {sessions,unavailable=[]} = await appCall('list_branchfold_sessions',{});
         sessionSelect.replaceChildren(new Option('Select a local conversation',''),...sessions.map(entry => {
           const when = new Date(entry.mtime).toLocaleString([], {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-          return new Option([when,entry.project,entry.first].filter(Boolean).join(' · '),entry.id);
+          return new Option([entry.platform,when,entry.project,entry.first].filter(Boolean).join(' · '),entry.id);
         }));
-        syncStatus.textContent = sessions.length ? 'Select the local conversation that matches this chat.'
+        if(target && !sessions.some(entry=>entry.id===target)) sessionSelect.add(new Option('Current conversation',target));
+        sessionSelect.value = target;
+        if(!target&&!unavailable.length&&sessions.length===1&&sessions[0].snapshot) {
+          sessionSelect.value=sessions[0].id;
+          sessionSelect.onchange();
+          return;
+        }
+        syncStatus.textContent = unavailable.length ? 'Check local sources · '+unavailable.join(', ') : sessions.length ? 'Select the local conversation that matches this chat.'
           : 'No local sessions found. Cloud-only conversations are not listed.';
-      } else {
+      }
+      if (target && target === picked) {
         const payload = await appCall('read_branchfold_session',{id:target,since:manual ? undefined : knownRevision});
         if (picked !== target) return;
         knownRevision = payload.revision;
         if (!payload.unchanged && applyResult(payload)) {
-          syncStatus.textContent = payload.data.order.length ? 'Synced · ' + new Date().toLocaleTimeString()
+          syncStatus.textContent = payload.snapshot ? payload.label+' · Local file only' : payload.data.order.length ? 'Synced · ' + new Date().toLocaleTimeString()
             : 'Connected · Waiting for the first local Q&A.';
         } else if (manual) {
           syncStatus.textContent = 'Local conversation checked.';
@@ -310,7 +336,7 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
       if (picked !== target) void refresh(Boolean(picked));
     }
   }
-  refreshButton.onclick = () => void refresh(true);
+  refreshButton.onclick = () => bridged ? refresh(true,true) : connect();
   sessionSelect.onchange = () => {
     picked = sessionSelect.value;
     knownRevision = undefined;
@@ -321,18 +347,27 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
   };
   setInterval(() => void refresh(),3000);
 
-  request('ui/initialize',{
-    protocolVersion:'2026-01-26',appInfo:{name:'Branchfold',version:'0.7.2'},appCapabilities:{}
-  }).then(() => {
-    bridged = true;
-    applyCompatibilityResult();
-    send({method:'ui/notifications/initialized'});
-    void refresh(true);
-    send({method:'ui/notifications/size-changed',params:{height:Math.max(420,document.documentElement.scrollHeight)}});
-  }).catch(() => {
-    const status = document.getElementById('hint');
-    if (status) status.textContent = 'The Codex interface is not connected.';
-  });
+  async function connect() {
+    refreshButton.disabled = true;
+    syncStatus.textContent = 'Connecting to Branchfold…';
+    try {
+      await request('ui/initialize',{
+        protocolVersion:'2026-01-26',appInfo:{name:'Branchfold',version:'0.9.0'},appCapabilities:{}
+      });
+      bridged = true;
+      applyCompatibilityResult();
+      send({method:'ui/notifications/initialized'});
+      send({method:'ui/notifications/size-changed',params:{height:Math.max(420,document.documentElement.scrollHeight)}});
+    } catch {
+      if (!window.openai?.callTool) {
+        syncStatus.textContent = 'Disconnected · Click refresh to reconnect.';
+        refreshButton.disabled = false;
+        return;
+      }
+    }
+    await refresh(true,true);
+  }
+  void connect();
 })();
 function conversationId(url) {
   if (typeof url !== 'string') return null;
@@ -469,16 +504,17 @@ function appendTurns(layout, order, addedIds, nodes={}) {
   };
   // Explicit branch origin wins. Otherwise continue below the node the user is
   // currently working from; fall back to the previous turn for hands-free flow.
-  let parent=next.branchAnchor&&next.spots[next.branchAnchor]
+  const active=id=>id&&next.spots[id]&&!next.spots[id].hidden;
+  let parent=active(next.branchAnchor)
     ? next.branchAnchor
-    : selected&&next.spots[selected] ? selected : null;
+    : active(selected) ? selected : null;
   if(!parent&&addedIds.length) {
     const firstIndex=order.indexOf(addedIds[0]);
-    parent=[...order.slice(0,firstIndex)].reverse().find(id=>next.spots[id]) ?? null;
+    parent=[...order.slice(0,firstIndex)].reverse().find(active) ?? null;
     // An unanswered turn is a recoverable placeholder, not a completed branch step.
     // Continue from its nearest answered ancestor after quota/network interruptions.
     while(parent && !String(nodes[parent]?.answer ?? '').trim()) {
-      parent=next.edges.find(([,child])=>child===parent)?.[0] ?? null;
+      parent=next.edges.find(([id,child])=>child===parent&&active(id))?.[0] ?? null;
     }
   }
   addedIds.forEach((id,index)=>{
@@ -661,6 +697,7 @@ const visibleIds = () => (data?.order ?? []).filter(id => layout.spots[id]);
 function descendants(root) {
   const children=new Map();
   for(const [from,to] of layout.edges) {
+    if(Boolean(layout.spots[from]?.hidden)!==Boolean(layout.spots[to]?.hidden)) continue;
     if(!children.has(from)) children.set(from,[]);
     children.get(from).push(to);
   }
@@ -765,39 +802,183 @@ function traceSpot(x, y, radius, starred) {
   ctx.closePath();
 }
 
-function semanticClusters(ids, unread) {
-  const representatives=new Set(ids), counts=new Map();
-  if(view.zoom>=.22) return {representatives,counts};
+const badges=new Map();
+let expandedGroup=null;
+function closeGroup(restore=false) {
+  const badge=badges.get(expandedGroup);
+  badge?.setAttribute('aria-expanded','false');
+  expandedGroup=null;
+  $('group-panel').hidden=true;
+  $('group-items').replaceChildren();
+  if(restore) badge?.focus({preventScroll:true});
+}
+$('group-close').onclick=()=>closeGroup(true);
+$('grouping').onclick=()=>{
+  closeGroup();
+  const before=structuredClone(layout);
+  layout.grouping=layout.grouping===false;
+  saveEdit(before);
+};
+function openGroup(key) {
+  if(key===expandedGroup) {closeGroup(true);return;}
+  closeGroup();
+  const badge=badges.get(key), panel=$('group-panel');
+  expandedGroup=key;
+  badge.setAttribute('aria-expanded','true');
+  const pending=new Set(unreadIds());
+  const rows=badge.group.ids.map((id,i)=>{
+    const row=document.createElement('button'), index=document.createElement('span');
+    const setRead=()=>{
+      index.textContent=String(i+1);
+      index.className='';
+      row.removeAttribute('aria-label');
+    };
+    setRead();
+    if(pending.has(id)) {
+      index.className='group-unread';
+      index.textContent='● '+(i+1);
+      row.setAttribute('aria-label','Unread · '+data.nodes[id].question);
+    }
+    row.append(index,document.createTextNode(data.nodes[id].question.slice(0,160)));
+    row.onclick=()=>{
+      if(linking!=null) {closeGroup();choose(id);return;}
+      markSeen(id);
+      setRead();
+      draw();
+      showDetail(id);
+    };
+    return row;
+  });
+  $('group-items').replaceChildren(...rows);
+  panel.hidden=false;
+  panel.scrollTop=0;
+  positionGroup(badge);
+  $('group-close').focus({preventScroll:true});
+}
+function positionGroup(badge) {
+  const panel=$('group-panel'),{width,height}=dimension();
+  $('group-title').textContent=badge.group.ids.length+' Q&A · '+badge.group.unread+' unread';
+  const right=badge.offsetLeft+badge.offsetWidth+8;
+  const left=right+panel.offsetWidth<width?right:badge.offsetLeft-panel.offsetWidth-8;
+  panel.style.left=Math.max(4,left)+'px';
+  panel.style.top=Math.max(4,Math.min(height-panel.offsetHeight-6,badge.offsetTop-28))+'px';
+}
+function renderGroups(groups,width,height) {
+  const enabled=layout.grouping!==false;
+  $('grouping').textContent=enabled?'Auto':'Off';
+  $('grouping').setAttribute('aria-pressed',String(enabled));
+  $('grouping').setAttribute('aria-label','Automatic grouping');
+  for(const [key,button] of badges) {
+    if(groups.has(key)) continue;
+    if(key===expandedGroup) closeGroup();
+    button.remove();
+    badges.delete(key);
+  }
+  if(!groups.size) return;
+  const bounds=dimension();
+  const placed=[...document.querySelectorAll('.toolbar,.controls')].map(element=>{
+    const box=element.getBoundingClientRect();
+    return {left:box.left-bounds.left,right:box.right-bounds.left,top:box.top-bounds.top,bottom:box.bottom-bounds.top};
+  });
+  for(const [key,group] of groups) {
+    const {x,y}=screen.get(key);
+    let button=badges.get(key);
+    if(!button) {
+      button=document.createElement('button');
+      button.setAttribute('aria-expanded','false');
+      button.setAttribute('aria-controls','group-panel');
+      button.onclick=()=>openGroup(key);
+      badges.set(key,button);
+      $('clusters').append(button);
+    }
+    if(key===expandedGroup&&group.ids.join()!==button.group.ids.join()) closeGroup();
+    button.group=group;
+    button.hidden=x<0||y<0||x>width||y>height;
+    if(button.hidden) {if(key===expandedGroup) closeGroup();continue;}
+    const label='×'+group.ids.length;
+    const name=group.ids.length+' Q&A · '+group.unread+' unread';
+    if(button.title!==name) {
+      button.title=name;
+      button.setAttribute('aria-label','Browse '+name);
+      button.textContent=label;
+      if(group.unread) {
+        const dot=document.createElement('span');
+        dot.textContent=' ● '+group.unread;
+        button.append(dot);
+      }
+    }
+    const w=button.offsetWidth;
+    const base=Math.max(1,Math.min(height-25,y-12));
+    let left=Math.max(0,Math.min(width-w,x+10)),top=base;
+    search: for(let step=0;step<height/26;step++) {
+      for(const cy of step?[base-step*26,base+step*26]:[base]) {
+        if(cy<0||cy+24>height) continue;
+        for(const cx of [x+10,x-w-10]) {
+          if(cx<0||cx+w>width) continue;
+          if(placed.some(b=>cx<b.right+1&&cx+w+1>b.left&&cy<b.bottom+1&&cy+25>b.top)) continue;
+          left=cx;top=cy;
+          break search;
+        }
+      }
+    }
+    placed.push({left,right:left+w,top,bottom:top+24});
+    button.style.left=left+'px';
+    button.style.top=top+'px';
+    if(key===expandedGroup) positionGroup(button);
+  }
+}
+function semanticClusters(ids, unread, width, height) {
+  const representatives=new Set(ids), groups=new Map();
+  if(layout.grouping===false) return {representatives,groups};
   const children=new Map(), parentCount=new Map();
   for(const [from,to] of layout.edges) {
+    if(layout.spots[from]?.hidden||layout.spots[to]?.hidden) continue;
     if(!screen.has(from)||!screen.has(to)) continue;
     if(!children.has(from)) children.set(from,[]);
     children.get(from).push(to);
     parentCount.set(to,(parentCount.get(to)??0)+1);
   }
-  const protectedNode=id=>id===selected||id===hovered||id===linking||unread.has(id)||
-    layout.spots[id]?.temp||layout.branchAnchor===id||subtreeSelection.has(id)||
+  const protectedNode=id=>id===selected||id===linking||gesture?.id===id||
+    layout.spots[id]?.hidden||layout.spots[id]?.temp||layout.branchAnchor===id||subtreeSelection.has(id)||
     (children.get(id)?.length??0)!==1||(parentCount.get(id)??0)!==1;
+  // Traverse from chain heads even if links run against the Q&A time order.
+  const continuation=new Set(), gaps=new Map(), parents=new Map();
+  for(const [from,list] of children) {
+    if(list.length!==1) continue;
+    const to=list[0], a=screen.get(from), b=screen.get(to);
+    gaps.set(from,Math.hypot(a.x-b.x,a.y-b.y));
+    parents.set(to,from);
+  }
+  for(const [from,gap] of gaps) {
+    const to=children.get(from)[0];
+    if(protectedNode(from)||protectedNode(to)) continue;
+    // Tight neighboring links allow a slightly wider gap in a dense run.
+    const nearby=Math.min(gaps.get(parents.get(from))??Infinity,gaps.get(to)??Infinity);
+    const limit=26+Math.max(0,Math.min(8,(26-nearby)*.6));
+    if(gap<=limit) continuation.add(to);
+  }
   const visited=new Set();
   for(const start of ids) {
+    if(continuation.has(start)) continue;
     if(visited.has(start)||protectedNode(start)) continue;
     const run=[];
     let id=start;
     while(id&&!visited.has(id)&&!protectedNode(id)) {
-      const previous=run.at(-1);
-      if(previous) {
-        const a=screen.get(previous),b=screen.get(id);
-        if(!a||!b||Math.hypot(a.x-b.x,a.y-b.y)>28) break;
-      }
+      if(run.length && !continuation.has(id)) break;
       run.push(id); visited.add(id);
       id=(children.get(id)??[])[0];
     }
     if(run.length<3) continue;
-    const representative=run.at(-1);
-    for(const hidden of run.slice(0,-1)) representatives.delete(hidden);
-    counts.set(representative,run.length);
+    const visible=run.filter(key=>{
+      const {x,y}=screen.get(key);
+      return x>=0&&y>=0&&x<=width&&y<=height;
+    });
+    const pool=visible.length?visible:run;
+    const representative=pool[Math.floor(pool.length/2)];
+    for(const hidden of run) if(hidden!==representative) representatives.delete(hidden);
+    groups.set(representative,{ids:run,unread:run.filter(key=>unread.has(key)).length});
   }
-  return {representatives,counts};
+  return {representatives,groups};
 }
 
 function draw() {
@@ -815,7 +996,10 @@ function draw() {
   const unread = new Set(unreadIds());
   const subtreeColor=subtreeRoot ? pointColor(layout.spots[subtreeRoot]) : null;
   screen = new Map(ids.map(id => [id, toScreen(layout.spots[id].position)]));
-  const semantic=semanticClusters(ids,unread);
+  const semantic=semanticClusters(ids,unread,width,height);
+  const percent=Math.floor(view.zoom*1000)/10;
+  $('zoom-info').textContent=percent+'%';
+  renderGroups(semantic.groups,width,height);
   semanticHitIds=semantic.representatives;
   edgeHandle = null;
   edgePaths = [];
@@ -826,9 +1010,11 @@ function draw() {
     const children = new Set(layout.edges.filter(([from, to]) => screen.has(from) && screen.has(to)).map(([, to]) => to));
     for (const [id, point] of screen) {
       if (children.has(id)) continue;
+      if(layout.spots[id].hidden) ctx.setLineDash([4,4]);
       ctx.strokeStyle=subtreeSelection.has(id)?subtreeColor:'#b7bbc1';
       ctx.lineWidth=subtreeSelection.has(id)?3.1:1.15;
       ctx.beginPath(); ctx.moveTo(point.x, y); ctx.lineTo(point.x, point.y); ctx.stroke();
+      ctx.setLineDash([]);
     }
   }
   for (const [from, to] of layout.edges) {
@@ -843,10 +1029,12 @@ function draw() {
     ctx.lineWidth = inSubtree ? 3.1 : muted ? 1.05 : active ? 1.9 : 1.35;
     const bend = style?.bend?.map(value => value * scale());
     const {control, handle} = curve(a, b, bend);
-    edgePaths.push({key, from, to, a, b, control});
+    if(!muted&&semantic.representatives.has(from)&&semantic.representatives.has(to)) edgePaths.push({key, from, to, a, b, control});
+    if(muted&&!!layout.spots[from].hidden!==!!layout.spots[to].hidden) ctx.setLineDash([4,4]);
     ctx.beginPath(); ctx.moveTo(a.x, a.y);
     ctx.bezierCurveTo(...control, b.x, b.y);
     ctx.stroke();
+    ctx.setLineDash([]);
     if (hoveredEdge?.key === key) {
       const p = hoveredEdge;
       ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
@@ -879,7 +1067,7 @@ function draw() {
       traceSpot(p.x, p.y, temp ? radius * 1.8 : radius + 5, temp);
       ctx.strokeStyle = inSubtree ? subtreeColor : color; ctx.lineWidth = locked ? 2.8 : inSubtree ? 2.1 : 1.5; ctx.stroke();
     }
-    if (unread.has(id)) {
+    if (unread.has(id)&&!semantic.groups.has(id)) {
       const badgeRadius=3.6, offset=temp ? radius*1.05 : radius*.78;
       ctx.beginPath(); ctx.arc(p.x+offset,p.y-offset,badgeRadius+1.7,0,Math.PI*2);
       ctx.fillStyle='#fff'; ctx.fill();
@@ -893,14 +1081,6 @@ function draw() {
       ctx.moveTo(p.x,ay); ctx.lineTo(p.x+4,ay-4); ctx.stroke();
       ctx.beginPath(); ctx.arc(p.x-4,ay-4,1.8,0,Math.PI*2); ctx.arc(p.x+4,ay-4,1.8,0,Math.PI*2);
       ctx.fillStyle=color; ctx.fill();
-    }
-    const clusterCount=semantic.counts.get(id);
-    if(clusterCount) {
-      const label=String(clusterCount), badgeWidth=18+label.length*6;
-      ctx.fillStyle='#fffffff2'; ctx.strokeStyle='#00000020'; ctx.lineWidth=1;
-      ctx.beginPath(); ctx.roundRect(p.x+9,p.y-20,badgeWidth,18,9); ctx.fill(); ctx.stroke();
-      ctx.fillStyle='#5f6368'; ctx.font='600 10px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillText('×'+label,p.x+9+badgeWidth/2,p.y-11);
     }
   }
   $('empty').hidden = ids.length > 0;
@@ -918,6 +1098,8 @@ function draw() {
   $('pick').disabled = !ids.length;
   $('fit').disabled = $('arrange').disabled = !ids.length;
   for (const id of ['detail-button', 'branch-anchor', 'subtree-select', 'temp', 'hide']) $(id).disabled = !selected;
+  $('branch-anchor').disabled=!selected||!!layout.spots[selected]?.hidden;
+  $('link').title=layout.spots[selected]?.hidden?'Link gray nodes':'Connect nodes (or Ctrl + click)';
   $('link').disabled = !ids.length;
   $('undo').disabled = !undo.length;
   const incoming = incomingEdge();
@@ -1006,9 +1188,18 @@ $('subtree-select').onclick=()=>{
   draw();
 };
 document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&$('detail').open) {
+    if(!$('copy-menu').hidden) {event.preventDefault();closeCopyMenu();}
+    return;
+  }
+  if(event.key==='Escape'&&expandedGroup) {closeGroup(true);return;}
   if(event.key==='Escape'&&subtreeRoot) {clearSubtreeSelection(); $('hint').textContent='Subtree selection cleared'; draw();}
 });
 function choose(id) {
+  if(linking&&id&&Boolean(layout.spots[id]?.hidden)!==Boolean(layout.spots[linking]?.hidden)) {
+    $('hint').textContent='Connect two gray nodes or two active nodes';
+    return;
+  }
   if(subtreeRoot&&(!id||!subtreeSelection.has(id))) clearSubtreeSelection();
   if(id) markSeen(id);
   if (linking != null && id && !linking) {
@@ -1069,10 +1260,14 @@ $('hide').onclick = () => {
   for (const id of targets) {
     if (layout.spots[id]) layout.spots[id].hidden = deprecate;
   }
-  if (linking && targets.includes(linking) && deprecate) linking = null;
+  if(deprecate) {
+    if(targets.includes(layout.branchAnchor)) layout.branchAnchor=null;
+    linking=null;
+    hoveredEdge=null;
+  }
   const group = targets.length > 1;
   $('hint').textContent = deprecate
-    ? group ? `${targets.length} subtree nodes deprecated · Click again to restore` : 'Node deprecated · Click again to restore'
+    ? (group ? targets.length+' nodes deprecated · Drag together' : 'Node deprecated')+' · Click again to restore'
     : group ? `${targets.length} subtree nodes restored` : 'Node restored';
   $('hide').setAttribute('aria-label',deprecate?'Restore selected nodes':'Deprecate selected nodes');
   $('hide').title=deprecate?'Restore selected nodes':'Deprecate selected nodes';
@@ -1111,6 +1306,7 @@ function coords(event) {
   return [event.clientX - rect.left, event.clientY - rect.top];
 }
 canvas.addEventListener('pointerdown', event => {
+  if(expandedGroup) {closeGroup();return;}
   if (gesture || event.button > 1) return;
   cancelAnimationFrame(fitFrame);
   canvas.classList.remove('edge-hover'); canvas.style.cursor = '';
@@ -1118,7 +1314,7 @@ canvas.addEventListener('pointerdown', event => {
   const id = event.button === 0 && !event.shiftKey ? hit(x, y) : null;
   const edgeTarget = !id && event.button === 0 ? hitEdge(x, y) : null;
   if (edgeTarget && linking == null) { disconnect(edgeTarget); return; }
-  if (id && event.ctrlKey) {
+  if (id && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();
     if (linking != null) choose(id);
     else {
@@ -1195,6 +1391,7 @@ canvas.addEventListener('pointerup', event => finishGesture(event, false));
 canvas.addEventListener('pointercancel', event => finishGesture(event, true));
 canvas.addEventListener('pointerleave', () => { hovered = hoveredEdge = null; canvas.classList.remove('edge-hover'); canvas.style.cursor=''; draw(); });
 canvas.addEventListener('wheel', event => {
+  closeGroup();
   event.preventDefault();
   cancelAnimationFrame(fitFrame);
   const [x, y] = coords(event);
@@ -1210,37 +1407,48 @@ canvas.addEventListener('wheel', event => {
 function showDetail(id) {
   const node = data?.nodes[id];
   if (!node) return;
+  if(opened===id&&$('detail').open&&detailSelection()) return;
   opened = id;
-  $('question').textContent = node.question;
-  $('answer').textContent = node.answer || 'Waiting for a response…';
+  const answer=node.answer || 'Waiting for a response…';
+  if($('question').textContent!==node.question) $('question').textContent=node.question;
+  if($('answer').textContent!==answer) $('answer').textContent=answer;
   if (!$('detail').open) {
     $('location-status').textContent = '';
     $('detail').querySelector('.dialog-body').scrollTop = 0;
     $('detail').showModal();
   }
 }
-let savedCopyData=null;
-document.addEventListener('selectionchange',()=>{
+function detailSelection() {
   const selection=getSelection();
-  if(!selection||selection.isCollapsed||!selection.rangeCount) return;
-  const range=selection.getRangeAt(0);
-  if(!$('detail').contains(range.commonAncestorContainer)) return;
-  const shell=document.createElement('div');
-  shell.append(range.cloneContents());
-  savedCopyData={text:selection.toString(),html:shell.innerHTML};
-});
+  if(!selection?.rangeCount||selection.isCollapsed) return null;
+  return $('detail').querySelector('.dialog-body').contains(selection.getRangeAt(0).commonAncestorContainer)?selection:null;
+}
+let savedCopyData=null;
 function showCopyMenu(event) {
-  if(!savedCopyData?.text||!$('detail').open) return;
+  const selection=detailSelection();
+  if(!selection||!$('detail').open) return;
   event.preventDefault();
+  const shell=document.createElement('div');
+  shell.append(selection.getRangeAt(0).cloneContents());
+  savedCopyData={text:selection.toString(),html:shell.innerHTML};
   const menu=$('copy-menu');
   menu.hidden=false;
-  const width=200,height=86;
-  menu.style.left=Math.min(event.clientX,innerWidth-width-8)+'px';
-  menu.style.top=Math.min(event.clientY,innerHeight-height-8)+'px';
+  const dialog=$('detail'), rect=dialog.getBoundingClientRect();
+  const x=event.clientX-rect.left-dialog.clientLeft, y=event.clientY-rect.top-dialog.clientTop;
+  const position=(pointer,size,limit)=>{
+    const origin=pointer+4+size<=limit-12?pointer+4:pointer-size-4;
+    return Math.max(12,Math.min(origin,limit-size-12));
+  };
+  menu.style.left=position(x,menu.offsetWidth,dialog.clientWidth)+'px';
+  menu.style.top=position(y,menu.offsetHeight,dialog.clientHeight)+'px';
 }
 $('detail').addEventListener('contextmenu',showCopyMenu);
-$('detail').addEventListener('pointerdown',event=>{if(event.button===2&&savedCopyData?.text) event.preventDefault();});
-$('detail').addEventListener('pointerup',event=>{if(event.button===2) showCopyMenu(event);});
+$('detail').addEventListener('pointerdown',event=>{if(event.button===2&&detailSelection()) event.preventDefault();});
+$('copy-menu').addEventListener('mousedown',event=>event.preventDefault());
+window.addEventListener('resize',closeCopyMenu);
+$('detail').addEventListener('cancel',event=>{
+  if(!$('copy-menu').hidden) {event.preventDefault();closeCopyMenu();}
+});
 function closeCopyMenu() { $('copy-menu').hidden=true; }
 function selectedCopyData() {
   return savedCopyData;
@@ -1297,6 +1505,7 @@ async function update() {
   if (request !== revision) return;
   const next = conversationId(tab?.url);
   if (next !== chat) {
+    closeGroup();
     cancelAnimationFrame(fitFrame);
     if ((gesture?.id || gesture?.edge) && gesture.moved) persist();
     if (gesture && canvas.hasPointerCapture(gesture.pointer)) canvas.releasePointerCapture(gesture.pointer);
@@ -1313,7 +1522,7 @@ async function update() {
   tabId = tab?.id;
   $('diagnostics').hidden = true;
   if (!chat) {
-    $('title').textContent = 'Select a Codex conversation';
+    $('title').textContent = 'Select a conversation';
     $('status').textContent = 'Waiting for a conversation';
     return;
   }
@@ -1352,7 +1561,7 @@ async function update() {
     startArrivalAnimation(addedIds);
   }
   if (!hasFit && visibleIds().length) requestAnimationFrame(()=>{ if(!hasFit) fitWhenReady(); });
-  $('title').textContent = data?.title ?? tab.title ?? 'Codex conversation';
+  $('title').textContent = data?.title ?? tab.title ?? 'Conversation';
   if (live?.error) $('status').textContent = 'Sync error: ' + live.error;
   else if (!live) $('status').textContent = 'Refresh the source conversation to begin syncing';
   else $('status').textContent = (live.label ? live.label + ' · ' : '') + (data?.order.length ?? 0) + ' Q&A recorded';

@@ -1,0 +1,11 @@
+{
+  "name": "branchfold",
+  "displayName": "Branchfold",
+  "version": "0.9.0",
+  "description": "Keep the thread. Shape the branches. Visualize and organize AI conversations as a persistent visual tree in the side pane.",
+  "suggestedPrompts": [
+    "Open Branchfold in the side pane",
+    "Visualize my local Codex and Antigravity sessions in Branchfold",
+    "Show a conversation tree in Branchfold"
+  ]
+}

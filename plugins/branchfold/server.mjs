@@ -1,16 +1,23 @@
 import {readFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
-import {listSessions, readSession} from './history.mjs';
+import {configuredSources} from './sources.mjs';
+import {platforms} from './adapters.mjs';
 import {loadLayout, saveLayout} from './layout-store.mjs';
+import {initialChain,conversationId as hash} from './snapshot.mjs';
 import {createInterface} from 'node:readline';
 import {fileURLToPath} from 'node:url';
 
-const uri = 'ui://widget/branchfold-tree-v19.html';
+const uri = 'ui://widget/branchfold-tree-v25.html';
 const mimeType = 'text/html;profile=mcp-app';
 const widgetUrl = new URL('./widget.html', import.meta.url);
 const ui = {prefersBorder: true};
 const resource = {uri, name: 'Branchfold conversation tree', mimeType, _meta: {ui}};
-const appMeta = {ui: {resourceUri: uri}, 'openai/outputTemplate': uri};
+const appMeta = {
+  ui: {resourceUri: uri},
+  'openai/outputTemplate': uri,
+  'com.google.antigravity/ui': {
+    entrypoints: [{type: 'aux_pane', title: 'Branchfold', hideFloatingComposer: true}]
+  }
+};
 const readOnly = {readOnlyHint: true, destructiveHint: false, openWorldHint: false};
 const tools = [{
   name: 'show_branchfold',
@@ -31,8 +38,8 @@ const tools = [{
   annotations:{readOnlyHint:false,destructiveHint:false,openWorldHint:false},
   _meta:{ui:{resourceUri:uri,visibility:['app']}}
 }, ...[
-  ['list_branchfold_sessions','List recent local Codex sessions.',{type:'object',properties:{},additionalProperties:false}],
-  ['read_branchfold_session','Read the selected local Codex session.',{type:'object',required:['id'],properties:{id:{type:'string'},since:{type:'string'}},additionalProperties:false}]
+  ['list_branchfold_sessions','List enabled local conversations.',{type:'object',properties:{},additionalProperties:false}],
+  ['read_branchfold_session','Read a selected local conversation.',{type:'object',required:['id'],properties:{id:{type:'string'},since:{type:'string'}},additionalProperties:false}]
 ].map(([name,description,inputSchema])=>({name,description,inputSchema,annotations:readOnly,
   _meta:{ui:{resourceUri:uri,visibility:['app']}}}))];
 // ATLAS_WIDGET_DATA and .atlas-layouts are retained as a legacy compatibility layer.
@@ -55,27 +62,30 @@ const sampleLayout = {
     temp:id==='temp',hidden:false,manual:false
   }]))
 };
-const hash = value => createHash('sha256').update(value).digest('hex').slice(0,32);
 const fail = message => ({isError:true,content:[{type:'text',text:message}]});
 const ret = (value,message) => ({structuredContent:value,content:[{type:'text',text:message}]});
 
 function show(args={}) {
-  const sample = args.turns === undefined;
-  if (!sample && (!args.conversationKey?.trim() || !Array.isArray(args.turns) || !args.turns.length || args.turns.length>250)) {
+  const input = args && typeof args === 'object' ? args : {};
+  const sample = input.turns == null && input.conversationKey == null;
+  if (!sample && (typeof input.conversationKey!=='string' || !input.conversationKey.trim() || input.conversationKey.length>180 || !Array.isArray(input.turns) || !input.turns.length || input.turns.length>250)) {
     return fail('Provide a conversation identifier and the real Q&A to display.');
   }
-  const chat = sample ? 'sample' : hash(args.conversationKey.trim());
-  const rows = sample ? example : args.turns;
+  const platform=!sample && platforms.get(input.conversationKey.trim().split(':',1)[0]);
+  const snapshot=Boolean(platform && input.conversationKey.includes(':'));
+  const chat = sample ? 'sample' : hash(input.conversationKey.trim());
+  const rows = sample ? example : input.turns;
   const nodes = {};
   const order = [];
-  for (const row of rows) {
+  for (const [index,row] of rows.entries()) {
     if (typeof row?.question !== 'string' || !row.question.trim() || row.question.length > 40000 ||
         (row.answer !== undefined && (typeof row.answer !== 'string' || row.answer.length > 100000))) return fail('Invalid Q&A format.');
-    const id = sample ? row.id : hash(row.id || row.question.trim());
+    if (!sample && row.id!==undefined && (typeof row.id!=='string'||!row.id.trim()||row.id.length>160)) return fail('Invalid turn ID.');
+    const id = sample ? row.id : hash(row.id || (snapshot ? String(index)+':'+row.question.trim() : row.question.trim()));
+    if (snapshot && Object.hasOwn(nodes,id)) return fail('Duplicate turn ID.');
     if (!Object.hasOwn(nodes,id)) order.push(id);
     nodes[id] = {id,keys:[],question:row.question,answer:row.answer ?? ''};
   }
-  opened.add(chat);
   let layout = sample ? sampleLayout : null;
   let layoutRecovered = false;
   try {
@@ -83,13 +93,16 @@ function show(args={}) {
     layout=stored.layout ?? layout;
     layoutRecovered=stored.recovered;
   } catch(error) {return fail(error.message);}
+  opened.add(chat);
+  if(snapshot&&!layout) layout=initialChain(order);
   return ret({
-    chat,layout,layoutRecovered,label:sample ? 'Sample' : 'Manual input',
-    data:{title:sample ? 'Conversation tree sample' : String(args.title || 'Conversation tree').slice(0,160),order,nodes}
-  },sample ? 'Opened the Branchfold sample tree.' : 'Opened Branchfold with the supplied Q&A.');
+    chat,layout,layoutRecovered,snapshot,label:sample ? 'Sample' : snapshot ? platform+' snapshot' : 'Manual input',
+    data:{title:sample ? 'Conversation tree sample' : String(input.title || 'Conversation tree').slice(0,160),order,nodes}
+  },sample ? 'Branchfold sample prepared. The picker lists enabled local sources. Cloud chats do not sync. Panel visibility is unconfirmed.' : 'Branchfold prepared the supplied Q&A. Panel visibility is unconfirmed.');
 }
 
-function save({chat,layout}={}) {
+function save(args={}) {
+  const {chat,layout} = args && typeof args === 'object' ? args : {};
   if (!opened.has(chat)) return fail('Open this conversation before saving its layout.');
   try {
     const saved=saveLayout(dataDirectory,chat,layout);
@@ -97,29 +110,33 @@ function save({chat,layout}={}) {
   } catch(error) {return fail(error.message);}
 }
 
+const sessions=configuredSources(process.argv.slice(2),show);
 function handle({method,params}) {
   switch (method) {
     case 'initialize': return {
       protocolVersion:params?.protocolVersion ?? '2025-06-18',
-      capabilities:{tools:{},resources:{}},serverInfo:{name:'branchfold',version:'0.7.2'}
+      capabilities:{tools:{},resources:{}},serverInfo:{name:'branchfold',version:'0.9.0'}
     };
     case 'ping':return {};
     case 'tools/list':return {tools};
     case 'tools/call':
-      if (params?.name==='show_branchfold' || params?.name==='show_atlas_tree') return show(params.arguments);
-      if (params?.name==='save_branchfold_layout' || params?.name==='save_atlas_layout') return save(params.arguments);
-      if (params?.name==='list_branchfold_sessions' || params?.name==='list_atlas_sessions') return ret({sessions:listSessions()},'Local conversations loaded.');
+      if (params?.name==='show_branchfold' || params?.name==='show_atlas_tree') return show(params.arguments ?? {});
+      if (params?.name==='save_branchfold_layout' || params?.name==='save_atlas_layout') return save(params.arguments ?? {});
+      if (params?.name==='list_branchfold_sessions' || params?.name==='list_atlas_sessions') {
+        try {return ret({sessions:sessions.list(),unavailable:sessions.unavailable},'Local conversations loaded.');}
+        catch {return fail('Cannot list conversations. Check selected files and duplicate keys.');}
+      }
       if (params?.name==='read_branchfold_session' || params?.name==='read_atlas_session') {
         try {
           const {id,since}=params.arguments ?? {};
-          const result=readSession(id,since);
+          const result=sessions.read(id,since);
           if (!result.unchanged) {
             opened.add(id);
-    try {
-      const stored=loadLayout(dataDirectory,id);
-      result.layout=stored.layout;
-      result.layoutRecovered=stored.recovered;
-    } catch(error) {return fail(error.message);}
+            if (!Object.hasOwn(result,'layout')) {
+              const stored=loadLayout(dataDirectory,id);
+              result.layout=stored.layout;
+              result.layoutRecovered=stored.recovered;
+            }
           }
           return ret(result,'Local Q&A loaded.');
         } catch(error) {return fail(error.message);}
@@ -136,7 +153,20 @@ function handle({method,params}) {
       }
   }
 }
-for await (const line of createInterface({input:process.stdin,crlfDelay:Infinity})) {
+if(process.argv.includes('--local')) {
+  const {startLocal}=await import('./local.mjs');
+  const {url}=await startLocal(handle);
+  console.log(url);
+  if(process.argv.includes('--open')) {
+    const {execFileSync}=await import('node:child_process');
+    if(process.platform==='win32') {
+      execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command','Start-Process -FilePath $env:BRANCHFOLD_LOCAL_URL'],
+        {windowsHide:true,env:{...process.env,BRANCHFOLD_LOCAL_URL:url}});
+    } else if(process.platform==='darwin') {
+      execFileSync('open',[url]);
+    }
+  }
+} else for await (const line of createInterface({input:process.stdin,crlfDelay:Infinity})) {
   let request;
   try {request=JSON.parse(line);} catch {continue;}
   if (!request || !Object.hasOwn(request,'id')) continue;

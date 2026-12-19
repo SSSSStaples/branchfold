@@ -7,6 +7,8 @@ Branchfold is local-first. The current Codex adapter reads conversation history 
 - Local Codex session metadata and Q&A content needed to build the selected conversation tree.
 - The local Codex session index, when available, to display renamed conversation titles.
 
+- Optional sources include selected plaintext JSON files and local Antigravity transcripts. Imported files are parsed to populate the picker. Antigravity discovery lists file metadata before reading a selected transcript. Keep private files outside the repository.
+
 ## Data Branchfold writes
 
 - Node positions, custom connections, colors, starred/deprecated state, unread state, and related layout metadata.

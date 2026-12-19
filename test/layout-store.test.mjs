@@ -15,6 +15,15 @@ function temporaryDirectory() {
   return {directory,cleanup:()=>rmSync(directory,{recursive:true,force:true})};
 }
 
+test('grouping preference survives a layout round trip',()=>{
+  const {directory,cleanup}=temporaryDirectory();
+  try {
+    const chat='b'.repeat(32);
+    saveLayout(directory,chat,{...layout(),grouping:false});
+    assert.equal(loadLayout(directory,chat).layout.grouping,false);
+  } finally {cleanup();}
+});
+
 test('migrates an unversioned layout to the current schema',()=>{
   const migrated=migrateLayout(layout());
   assert.equal(migrated.schemaVersion,LAYOUT_SCHEMA_VERSION);
