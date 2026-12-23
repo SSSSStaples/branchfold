@@ -968,7 +968,7 @@ function traceSpot(x, y, radius, rank) {
   ctx.beginPath();
   if (!rank) { ctx.arc(x, y, radius, 0, Math.PI * 2); return; }
   const points = rank === 1 ? 4 : 5;
-  const inner = rank === 1 ? .34 : .43;
+  const inner = rank === 1 ? .38 : .43;
   for (let step=0; step<points*2; step++) {
     const angle = -Math.PI/2 + step * Math.PI/points;
     const starRadius = step % 2 ? radius * inner : radius;
@@ -1261,7 +1261,7 @@ function draw() {
     const coreLink=starredLink&&starRank(layout.spots[from])===2&&starRank(layout.spots[to])===2;
     const starredColor=starredLink?(style?.color??pointColor(layout.spots[from])):null;
     ctx.strokeStyle = inSubtree ? subtreeColor : muted ? '#bec1c5' : starredLink ? starredColor : style?.color ?? (active ? '#68778a' : '#98a0aa');
-    ctx.lineWidth = inSubtree ? 3.1 : muted ? 1.05 : coreLink ? 3.35 : starredLink ? (active ? 3.1 : 2.8) : active ? 1.9 : 1.35;
+    ctx.lineWidth = inSubtree ? 3.1 : muted ? 1.05 : coreLink ? 2.75 : starredLink ? (active ? 2.65 : 2.35) : active ? 1.9 : 1.35;
     const bend = style?.bend?.map(value => value * scale());
     const {control, handle} = curve(a, b, bend);
     if(!muted&&semantic.representatives.has(from)&&semantic.representatives.has(to)) edgePaths.push({key, from, to, a, b, control});
@@ -1300,7 +1300,18 @@ function draw() {
     if (isCluster) {
       drawClusterCapsule(p.x, p.y, radius, color);
     } else {
-      const starOuter = coreStar ? radius * 1.62 : temp ? radius * 1.48 : radius;
+      const starOuter = coreStar ? radius * 1.72 : temp ? radius * 1.6 : radius;
+      if (temp) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.globalAlpha = 1;
+        traceSpot(p.x, p.y, starOuter, rank);
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 4.6;
+        ctx.stroke();
+        ctx.fill();
+        ctx.restore();
+      }
       traceSpot(p.x, p.y, starOuter, rank);
       ctx.fillStyle = ctx.strokeStyle = color;
       ctx.shadowBlur = 0;
@@ -1309,13 +1320,13 @@ function draw() {
       ctx.shadowBlur = 0;
     }
     if (active) {
-      const ring = coreStar ? radius * 2.02 : temp ? radius * 1.88 : radius + 5;
+      const ring = coreStar ? radius * 2.12 : temp ? radius * 2.0 : radius + 5;
       traceSpot(p.x, p.y, ring, rank);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke();
       traceSpot(p.x, p.y, ring, rank);
       ctx.strokeStyle = inSubtree ? subtreeColor : color; ctx.lineWidth = locked ? 2.8 : inSubtree ? 2.1 : 1.5; ctx.stroke();
     } else if (matched) {
-      const ring = coreStar ? radius * 1.94 : temp ? radius * 1.8 : radius + 4.2;
+      const ring = coreStar ? radius * 2.04 : temp ? radius * 1.92 : radius + 4.2;
       traceSpot(p.x, p.y, ring, rank);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
       traceSpot(p.x, p.y, ring, rank);
