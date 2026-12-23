@@ -63,3 +63,13 @@ test('rejects unsupported future schema versions',()=>{
 test('rejects edges that reference missing nodes',()=>{
   assert.throws(()=>migrateLayout({...layout(),edges:[['a','missing']]}),/Invalid connection/);
 });
+
+test('preserves core star level 2 only on starred nodes',()=>{
+  const value=layout();
+  value.spots.a.temp=true;
+  value.spots.a.starLevel=2;
+  value.spots.b={position:[0,2],temp:false,starLevel:2,hidden:false,manual:false};
+  const clean=migrateLayout(value);
+  assert.equal(clean.spots.a.starLevel,2);
+  assert.equal(clean.spots.b.starLevel,undefined);
+});

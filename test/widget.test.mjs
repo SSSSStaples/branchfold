@@ -72,7 +72,7 @@ test('context curation pre-selects starred nodes, excludes deprecated detours, a
     t4:{question:'Side branch',answer:'Extra note.'},
     t5:{question:'Final decision',answer:'Ship 0.9.0.'}
   };
-  const spots={t1:{},t2:{hidden:true,temp:true},t3:{temp:true},t4:{},t5:{temp:true}};
+  const spots={t1:{},t2:{hidden:true,temp:true},t3:{temp:true},t4:{},t5:{temp:true,starLevel:2}};
   const edges=[['t1','t3'],['t3','t5'],['t1','t2']];
   const out=runInNewContext(code+`
     const branches=buildContextBranches(order,nodes,spots,edges);
@@ -83,7 +83,8 @@ test('context curation pre-selects starred nodes, excludes deprecated detours, a
   assert.equal(out.branchIds,'t1+t3+t5|t4');
   assert.equal(out.defaults,'t3,t5');
   assert.match(out.md,/## Branch 1 \(2 Q&A\)/);
-  assert.match(out.md,/### Q3 ★: Refined architecture/);
+  assert.match(out.md,/### Q3 ✦: Refined architecture/);
+  assert.match(out.md,/### Q5 ★ \[Core\]: Final decision/);
   assert.match(out.md,/## Branch 2 \(1 Q&A\)/);
   assert.ok(!out.md.includes('Wrong detour'));
 });

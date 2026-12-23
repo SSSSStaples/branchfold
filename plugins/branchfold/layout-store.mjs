@@ -13,6 +13,7 @@ export function sanitizeLayout(layout) {
     if (!/^[a-z0-9_-]{1,64}$/i.test(id) || !Array.isArray(spot?.position) || spot.position.length !== 2 ||
         spot.position.some(value => !Number.isFinite(value) || Math.abs(value) > 1e7)) throw Error('Invalid node position.');
     spots[id] = {position:[...spot.position],temp:!!spot.temp,hidden:!!spot.hidden,manual:!!spot.manual};
+    if (spot.temp && spot.starLevel === 2) spots[id].starLevel = 2;
     if (validColor(spot.color)) spots[id].color = spot.color;
   }
   if (Object.keys(spots).length > 1000 || layout.edges.length > 1000 ||

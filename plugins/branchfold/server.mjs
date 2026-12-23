@@ -1,4 +1,6 @@
-import {readFileSync} from 'node:fs';
+import {readFileSync, writeFileSync} from 'node:fs';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
 import {configuredSources} from './sources.mjs';
 import {platforms} from './adapters.mjs';
 import {loadLayout, saveLayout} from './layout-store.mjs';
@@ -39,8 +41,9 @@ const tools = [{
   _meta:{ui:{resourceUri:uri,visibility:['app']}}
 }, ...[
   ['list_branchfold_sessions','List enabled local conversations.',{type:'object',properties:{},additionalProperties:false}],
-  ['read_branchfold_session','Read a selected local conversation.',{type:'object',required:['id'],properties:{id:{type:'string'},since:{type:'string'}},additionalProperties:false}]
-].map(([name,description,inputSchema])=>({name,description,inputSchema,annotations:readOnly,
+  ['read_branchfold_session','Read a selected local conversation.',{type:'object',required:['id'],properties:{id:{type:'string'},since:{type:'string'}},additionalProperties:false}],
+  ['export_branchfold_markdown','Save curated Markdown via the native OS Save As dialog.',{type:'object',required:['filename','content'],properties:{filename:{type:'string',maxLength:160},content:{type:'string',maxLength:2000000}},additionalProperties:false}]
+].map(([name,description,inputSchema])=>({name,description,inputSchema,annotations:name==='export_branchfold_markdown'?{readOnlyHint:false,destructiveHint:false,openWorldHint:false}:readOnly,
   _meta:{ui:{resourceUri:uri,visibility:['app']}}}))];
 // ATLAS_WIDGET_DATA and .atlas-layouts are retained as a legacy compatibility layer.
 const dataDirectory = process.env.BRANCHFOLD_DATA || process.env.ATLAS_WIDGET_DATA ||
@@ -108,6 +111,45 @@ function save({chat,layout}={}) {
   } catch(error) {return fail(error.message);}
 }
 
+const execFileAsync = promisify(execFile);
+async function pickSavePath(defaultName) {
+  if (process.platform === 'win32') {
+    const ps = [
+      '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8',
+      'Add-Type -AssemblyName System.Windows.Forms',
+      '$d = New-Object System.Windows.Forms.SaveFileDialog',
+      "$d.Title = 'Save Branchfold Context'",
+      "$d.Filter = 'Markdown files (*.md)|*.md|All files (*.*)|*.*'",
+      "$d.DefaultExt = 'md'",
+      '$d.FileName = $env:BRANCHFOLD_SAVE_NAME',
+      '$owner = New-Object System.Windows.Forms.Form',
+      '$owner.TopMost = $true',
+      'if ($d.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Write($d.FileName) }',
+      '$owner.Dispose()'
+    ].join('; ');
+    const {stdout} = await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-STA', '-Command', ps],
+      {windowsHide: true, timeout: 120000, env: {...process.env, BRANCHFOLD_SAVE_NAME: defaultName}});
+    return stdout.trim();
+  }
+  if (process.platform === 'darwin') {
+    const script = 'on run argv\ntry\nPOSIX path of (choose file name with prompt "Save Branchfold Context" default name (item 1 of argv))\non error number -128\nreturn ""\nend try\nend run';
+    const {stdout} = await execFileAsync('osascript', ['-e', script, defaultName], {timeout: 120000});
+    return stdout.trim();
+  }
+  throw Error('Native Save dialog is supported on Windows and macOS.');
+}
+async function exportMarkdown({filename, content}={}) {
+  if (typeof content !== 'string' || !content.trim() || content.length > 2_000_000) return fail('Invalid Markdown content.');
+  const base = String(filename || 'branchfold-context.md').replace(/[\\/:*?"<>|\r\n]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 100) || 'branchfold-context.md';
+  const safeName = base.toLowerCase().endsWith('.md') ? base : `${base}.md`;
+  try {
+    const chosen = await pickSavePath(safeName);
+    if (!chosen) return ret({saved: false, cancelled: true}, 'Export cancelled.');
+    writeFileSync(chosen, content, 'utf8');
+    return ret({saved: true, path: chosen}, 'Markdown exported.');
+  } catch (error) {return fail(error.message || 'Could not export Markdown.');}
+}
+
 const sessions=configuredSources(process.argv.slice(2),show);
 function handle({method,params}) {
   switch (method) {
@@ -120,6 +162,7 @@ function handle({method,params}) {
     case 'tools/call':
       if (params?.name==='show_branchfold' || params?.name==='show_atlas_tree') return show(params.arguments);
       if (params?.name==='save_branchfold_layout' || params?.name==='save_atlas_layout') return save(params.arguments);
+      if (params?.name==='export_branchfold_markdown') return exportMarkdown(params.arguments);
       if (params?.name==='list_branchfold_sessions' || params?.name==='list_atlas_sessions') {
         try {return ret({sessions:sessions.list(),unavailable:sessions.unavailable},'Local conversations loaded.');}
         catch {return fail('Cannot list conversations. Check selected files and duplicate keys.');}
@@ -170,7 +213,7 @@ if(process.argv.includes('--local')) {
   if (!request || !Object.hasOwn(request,'id')) continue;
   let response;
   try {
-    const result=handle(request);
+    const result=await handle(request);
     response=result===undefined ? {error:{code:-32601,message:'Unknown method or resource'}} : {result};
   } catch {response={error:{code:-32603,message:'Branchfold local operation failed'}};}
   process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:request.id,...response})+'\n');

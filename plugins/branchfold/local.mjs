@@ -28,7 +28,7 @@ const bridge=`<script>
 export async function startLocal(handle) {
   const token=randomBytes(32).toString('hex');
   const html=readFileSync(new URL('./widget.html',import.meta.url),'utf8').replace('<!-- atlas-bootstrap -->',()=>bridge);
-  const allowed=new Set(['list_branchfold_sessions','read_branchfold_session','save_branchfold_layout']);
+  const allowed=new Set(['list_branchfold_sessions','read_branchfold_session','save_branchfold_layout','export_branchfold_markdown']);
   let timer;
   const renew=()=>{
     clearTimeout(timer);
@@ -56,7 +56,7 @@ export async function startLocal(handle) {
       }
       const params=JSON.parse(body);
       if(!allowed.has(params?.name)) return deny();
-      const result=handle({method:'tools/call',params});
+      const result=await handle({method:'tools/call',params});
       renew();
       res.writeHead(200,{'Content-Type':'application/json'});
       res.end(JSON.stringify(result));

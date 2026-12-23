@@ -66,10 +66,10 @@ body[data-theme=sage] #theme-dot{background:#cdddc9}
 #group-items span{min-width:24px;font-variant-numeric:tabular-nums}
 #map.edge-hover{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='11' fill='white' stroke='%23e5484d' stroke-width='2'/%3E%3Cpath d='M9 9l10 10M19 9 9 19' stroke='%23e5484d' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E") 14 14,crosshair}
 body[data-theme=cream]{background:#eadfce}
-body[data-theme=cream] header,body[data-theme=cream] .controls,body[data-theme=cream] .toolbar,body[data-theme=cream] .search-bar{background:#f6efe5ee}
+body[data-theme=cream] header,body[data-theme=cream] .controls,body[data-theme=cream] .toolbar,body[data-theme=cream] .search-bar,body[data-theme=cream] #theme{background:#f6efe5ee}
 body[data-theme=cream] #sky{background:radial-gradient(circle at 50% 42%,#faf4ea 0,#f4ebdd 48%,#e7dac6 100%)}
 body[data-theme=sage]{background:#dce7da}
-body[data-theme=sage] header,body[data-theme=sage] .controls,body[data-theme=sage] .toolbar,body[data-theme=sage] .search-bar{background:#eef5ecee}
+body[data-theme=sage] header,body[data-theme=sage] .controls,body[data-theme=sage] .toolbar,body[data-theme=sage] .search-bar,body[data-theme=sage] #theme{background:#eef5ecee}
 body[data-theme=sage] #sky{background:radial-gradient(circle at 50% 42%,#f4f8f1 0,#eaf2e7 48%,#d7e4d4 100%)}
 #caption,#empty{position:absolute;pointer-events:none}
 #caption{max-width:calc(100% - 40px);left:50%;bottom:94px;transform:translateX(-50%);padding:7px 11px;border:1px solid #0000000a;border-radius:999px;color:#3a3a3c;background:#ffffffe8;box-shadow:0 5px 18px #00000010;backdrop-filter:blur(14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -79,6 +79,8 @@ body[data-theme=sage] #sky{background:radial-gradient(circle at 50% 42%,#f4f8f1 
 #zoom-info{align-self:center;padding:0 6px;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:help;color:var(--muted)}
 .toolbar button{background:transparent}
 .toolbar button:hover:enabled{background:#e8e8ed}
+#theme{position:absolute;z-index:10;top:14px;right:14px;width:36px;height:36px;border:1px solid #00000018;border-radius:50%;background:#fffffff5;box-shadow:0 6px 20px #0000001a;backdrop-filter:saturate(180%) blur(18px)}
+#theme:hover:enabled{background:#ededf0}
 .search-bar{position:absolute;z-index:10;top:58px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;width:min(calc(100% - 24px),360px);padding:4px 4px 4px 10px;border:1px solid #00000018;border-radius:13px;background:#fffffff5;box-shadow:0 8px 28px #00000020;backdrop-filter:saturate(180%) blur(18px)}
 .search-bar:focus-within{border-color:#0071e366;box-shadow:0 8px 28px #00000020,0 0 0 3px #0071e326}
 .search-icon{flex:0 0 auto;width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
@@ -95,9 +97,19 @@ body[data-theme=sage] #sky{background:radial-gradient(circle at 50% 42%,#f4f8f1 
 .controls .views{display:flex;align-items:center;gap:3px}
 .controls .views button{background:transparent}
 .controls .views button:hover:enabled{background:#e8e8ed}
+.controls .views button[aria-pressed=true]{color:#fff;background:var(--accent)}
+.controls .views button[aria-pressed=true]:hover:enabled{background:#0066ce}
 #hide{color:#4f4f54}
 #hide:disabled{color:#9a9a9f}
 #hide[aria-pressed=true]{color:#fff;background:#77787e}
+#temp .icon-star-4{display:none}
+#temp[data-star-level="1"]{color:#095ebd;background:#e0eeff}
+#temp[data-star-level="1"]:hover:enabled{background:#cfe4ff}
+#temp[data-star-level="1"] .icon-star-5{display:none}
+#temp[data-star-level="1"] .icon-star-4{display:block}
+#temp[data-star-level="2"]{color:#fff;background:#b97900}
+#temp[data-star-level="2"]:hover:enabled{background:#a36a00}
+#temp[data-star-level="2"] .icon-star-5 path{fill:currentColor}
 .palette{display:flex;align-items:center;gap:5px;padding-left:8px;border-left:1px solid #d2d2d7}
 .swatch{width:18px;height:18px;padding:0;border:2px solid #fff;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px #0002}
 .swatch:hover:enabled{background:var(--swatch);transform:scale(1.12)}
@@ -139,12 +151,18 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
 .context-item input,.context-branch-head input{margin:2px 0 0;accent-color:var(--accent);cursor:pointer;flex:0 0 auto}
 .context-num{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;min-width:24px}
 .context-star{color:#d48806;margin-right:3px}
+.context-core{display:inline-block;margin-right:4px;padding:0 5px;border-radius:999px;background:#fef3c7;color:#9a5b00;font-size:10.5px;font-weight:700;vertical-align:1px}
 .context-q{flex:1;min-width:0;overflow-wrap:anywhere}
 .context-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 20px;border-top:1px solid #00000010;background:#fffffff5}
+.context-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.context-fallback{width:calc(100% - 40px);height:108px;margin:0 20px 10px;padding:8px 10px;border:1px solid #0071e355;border-radius:10px;background:#f8f9fb;color:inherit;font:11.5px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;resize:none}
 #context-summary{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+#context-save{padding:0 12px;background:#e8e8ed;font-weight:550}
+#context-save:hover:enabled{background:#dcdce2}
 #context-copy{color:#fff;background:var(--accent);padding:0 15px;font-weight:600}
 #context-copy:hover:enabled{background:#0077ed}
-#context-dialog .dialog-frame{grid-template-rows:auto auto minmax(0,1fr) auto}
+#context-copy[data-copied=true]{background:#1f8a4c}
+#context-dialog .dialog-frame{grid-template-rows:auto auto minmax(0,1fr) auto auto}
 @media(prefers-reduced-motion:no-preference){button{transition:background-color 140ms ease,transform 100ms ease}}
 @media(max-width:720px){
   header{grid-template-columns:minmax(0,1fr);gap:9px;padding:11px 12px}
@@ -157,6 +175,7 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
   .controls .views{order:3;flex:1;justify-content:center}
   .palette{border-left:0}
   .toolbar{top:10px}
+  #theme{top:10px;right:10px;width:32px;height:32px}
   .search-bar{top:54px}
   #caption{bottom:124px}
 }
@@ -193,12 +212,11 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
       <button id="grouping" type="button" aria-pressed="true" title="Toggle automatic grouping for this conversation">Auto</button>
       <button id="fit" class="icon-button" type="button" aria-label="Fit all" title="Fit all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4"/><circle cx="12" cy="12" r="2.5"/></svg></button>
       <button id="new-nav" type="button" aria-label="Find new Q&A" title="Find new Q&A" hidden><span class="new-dot" aria-hidden="true"></span><span id="new-count">0</span></button>
-      <button id="theme" class="icon-button" type="button" aria-label="Change background" title="Change background"><span id="theme-dot" aria-hidden="true"></span></button>
-      <button id="hide" class="icon-button" type="button" aria-label="Deprecate node" title="Deprecate node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 21 21M10.6 10.7a2 2 0 0 0 2.7 2.7M9.9 4.2A10.8 10.8 0 0 1 12 4c5.5 0 9 5 9 5a15 15 0 0 1-2.1 2.6M6.2 6.2C4.1 7.5 3 9 3 9s3.5 5 9 5c.7 0 1.4-.1 2-.2"/></svg></button>
       <button id="undo" class="icon-button" type="button" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-4 4 4 4"/><path d="M5 11h8a6 6 0 0 1 6 6"/></svg></button>
       <button id="context-open" class="icon-button" type="button" aria-label="Curate and copy key context" title="Curate & copy key branches as AI context" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2.5"/><path d="M9.5 9h5M9.5 13h5M9.5 17h3"/></svg></button>
     </div>
   </div>
+  <button id="theme" class="icon-button" type="button" aria-label="Change background" title="Change background"><span id="theme-dot" aria-hidden="true"></span></button>
   <div id="search-bar" class="search-bar" role="search" aria-label="Search conversation" hidden>
     <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
     <input id="search-input" type="search" placeholder="Search Q&A…" autocomplete="off" spellcheck="false" aria-label="Search Q&A keywords">
@@ -214,7 +232,8 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
       <button id="branch-anchor" class="icon-button" type="button" aria-label="Set next branch origin" title="Set next branch origin" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M12 14l-5-5M12 14l5-5"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="7" r="2"/><circle cx="12" cy="21" r="1"/></svg></button>
       <button id="subtree-select" class="icon-button" type="button" aria-label="Select subtree" title="Select subtree" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M12 7v4M6 16v-3h12v3"/></svg></button>
       <button id="link" class="icon-button" type="button" aria-label="Connect nodes" title="Connect nodes (or Ctrl + click)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 14.5 5-5M7.2 17.8l-1 1a3.5 3.5 0 0 1-5-5l3.2-3.2a3.5 3.5 0 0 1 5 0M16.8 6.2l1-1a3.5 3.5 0 0 1 5 5l-3.2 3.2a3.5 3.5 0 0 1-5 0"/></svg></button>
-      <button id="temp" class="icon-button" type="button" aria-label="Star node" title="Star node" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7L21 9.6l-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg></button>
+      <button id="temp" class="icon-button" type="button" aria-label="Star node" title="Star node" aria-pressed="false" data-star-level="0"><svg class="icon-star-5" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7L21 9.6l-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg><svg class="icon-star-4" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 14.7 9.3 21.5 12 14.7 14.7 12 21.5 9.3 14.7 2.5 12 9.3 9.3z" fill="currentColor" stroke="none"/></svg></button>
+      <button id="hide" class="icon-button" type="button" aria-label="Deprecate node" title="Deprecate node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 21 21M10.6 10.7a2 2 0 0 0 2.7 2.7M9.9 4.2A10.8 10.8 0 0 1 12 4c5.5 0 9 5 9 5a15 15 0 0 1-2.1 2.6M6.2 6.2C4.1 7.5 3 9 3 9s3.5 5 9 5c.7 0 1.4-.1 2-.2"/></svg></button>
     </div>
     <div id="palette" class="palette" aria-label="Node color">
       <button class="swatch" type="button" data-color="#e85d2a" style="--swatch:#e85d2a" aria-label="Signal orange"></button>
@@ -250,16 +269,21 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
       <h2 id="context-heading">Curate Core Context</h2>
       <p class="context-sub">Pre-selected from ★ starred nodes. Adjust chains or individual Q&A before copying for AI.</p>
       <div class="context-presets">
-        <button id="ctx-preset-star" type="button">★ Starred only</button>
+        <button id="ctx-preset-core" type="button">★ Core only</button>
+        <button id="ctx-preset-star" type="button">✦ All starred</button>
         <button id="ctx-preset-subtree" type="button" hidden>Selected subtree</button>
         <button id="ctx-preset-all" type="button">All active</button>
         <button id="ctx-preset-clear" type="button">Clear</button>
       </div>
     </div>
     <div id="context-list" class="context-list"></div>
+    <textarea id="context-fallback" class="context-fallback" readonly hidden aria-label="Curated context markdown"></textarea>
     <div class="context-foot">
       <span id="context-summary" role="status">0 Q&A selected</span>
-      <button id="context-copy" type="button" disabled>Copy Context Markdown</button>
+      <div class="context-actions">
+        <button id="context-save" type="button" disabled>Save .md</button>
+        <button id="context-copy" type="button" disabled>Copy Context Markdown</button>
+      </div>
     </div>
   </div>
 </dialog>
@@ -313,13 +337,13 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
   let bridged = false;
   let parentOrigin = '*';
   const send = message => parent.postMessage({jsonrpc:'2.0', ...message}, parentOrigin);
-  function request(method, params) {
+  function request(method, params, timeout = 6000) {
     const id = 'atlas-' + ++serial;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         awaiters.delete(id);
         reject(Error('The desktop host did not respond'));
-      }, 6000);
+      }, timeout);
       awaiters.set(id, message => {
         clearTimeout(timer);
         if (message.error) reject(Error(message.error.message));
@@ -351,6 +375,9 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
   const unused = {addListener() {}};
   globalThis.atlasHost = {
     native:true,
+    exportMarkdown(filename, content) {
+      return appCall('export_branchfold_markdown', {filename, content}, 120000);
+    },
     tabs:{
       async query() {return current ? [{id:1,url:'https://chatgpt.com/c/' + current.chat,title:current.data.title}] : [];},
       async sendMessage() {return current ? {matched:current.data.order.length,label:current.label} : null;},
@@ -376,8 +403,8 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
       }
     }
   };
-  async function appCall(name, args) {
-    const result = bridged ? await request('tools/call',{name,arguments:args})
+  async function appCall(name, args, timeout = 6000) {
+    const result = bridged ? await request('tools/call',{name,arguments:args},timeout)
       : await window.openai?.callTool?.(name,args);
     if (!result) throw Error('Disconnected · Click refresh to reconnect.');
     if (result?.isError) throw Error(result.content?.[0]?.text || 'Could not read local data');
@@ -853,15 +880,6 @@ function toScreen([x, y]) {
 }
 function fit() {
   const ids = visibleIds();
-  if (search.open && search.query) {
-    const currentId = search.matches[search.index];
-    search.matches = findSearchMatches(data?.order, data?.nodes, layout?.spots, search.query);
-    search.matchSet = new Set(search.matches);
-    const kept = currentId ? search.matches.indexOf(currentId) : -1;
-    search.index = kept >= 0 ? kept : (search.matches.length ? 0 : -1);
-    syncSearchUI();
-  }
-  const filtering = Boolean(search.open && search.query);
   if (!ids.length) return;
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const id of ids) {
@@ -907,18 +925,21 @@ $('arrange').onclick = () => {
   fit(); draw();
 };
 
-function traceSpot(x, y, radius, starred) {
+function traceSpot(x, y, radius, rank) {
   ctx.beginPath();
-  if (!starred) { ctx.arc(x, y, radius, 0, Math.PI * 2); return; }
-  for (let step=0; step<10; step++) {
-    const angle = -Math.PI/2 + step * Math.PI/5;
-    const starRadius = step % 2 ? radius * .43 : radius;
+  if (!rank) { ctx.arc(x, y, radius, 0, Math.PI * 2); return; }
+  const points = rank === 1 ? 4 : 5;
+  const inner = rank === 1 ? .34 : .43;
+  for (let step=0; step<points*2; step++) {
+    const angle = -Math.PI/2 + step * Math.PI/points;
+    const starRadius = step % 2 ? radius * inner : radius;
     const sx = x + Math.cos(angle) * starRadius, sy = y + Math.sin(angle) * starRadius;
     step ? ctx.lineTo(sx,sy) : ctx.moveTo(sx,sy);
   }
   ctx.closePath();
 }
 
+const starRank = spot => !spot?.temp ? 0 : spot.starLevel === 2 ? 2 : 1;
 const badges=new Map();
 let expandedGroup=null;
 const search={open:false,query:'',matches:[],matchSet:new Set(),index:-1};
@@ -1010,7 +1031,7 @@ function renderGroups(groups,width,height) {
   }
   if(!groups.size) return;
   const bounds=dimension();
-  const placed=[...document.querySelectorAll('.toolbar,.controls,.search-bar:not([hidden])')].map(element=>{
+  const placed=[...document.querySelectorAll('.toolbar,.controls,.search-bar:not([hidden]),#theme')].map(element=>{
     const box=element.getBoundingClientRect();
     return {left:box.left-bounds.left,right:box.right-bounds.left,top:box.top-bounds.top,bottom:box.bottom-bounds.top};
   });
@@ -1175,9 +1196,10 @@ function draw() {
     const muted = layout.spots[from]?.hidden || layout.spots[to]?.hidden;
     const inSubtree=subtreeSelection.has(from)&&subtreeSelection.has(to);
     const starredLink=!muted&&Boolean(layout.spots[from]?.temp&&layout.spots[to]?.temp);
+    const coreLink=starredLink&&starRank(layout.spots[from])===2&&starRank(layout.spots[to])===2;
     const starredColor=starredLink?(style?.color??pointColor(layout.spots[from])):null;
     ctx.strokeStyle = inSubtree ? subtreeColor : muted ? '#bec1c5' : starredLink ? starredColor : style?.color ?? (active ? '#68778a' : '#98a0aa');
-    ctx.lineWidth = inSubtree ? 3.1 : muted ? 1.05 : starredLink ? (active ? 3.1 : 2.8) : active ? 1.9 : 1.35;
+    ctx.lineWidth = inSubtree ? 3.1 : muted ? 1.05 : coreLink ? 3.35 : starredLink ? (active ? 3.1 : 2.8) : active ? 1.9 : 1.35;
     const bend = style?.bend?.map(value => value * scale());
     const {control, handle} = curve(a, b, bend);
     if(!muted&&semantic.representatives.has(from)&&semantic.representatives.has(to)) edgePaths.push({key, from, to, a, b, control});
@@ -1201,7 +1223,9 @@ function draw() {
     if (p.x < -25 || p.x > width + 25 || p.y < -25 || p.y > height + 25) continue;
     const matched = filtering && search.matchSet.has(id);
     ctx.globalAlpha = !filtering || matched ? 1 : 0.18;
-    const temp = layout.spots[id].temp;
+    const rank = starRank(layout.spots[id]);
+    const temp = rank > 0;
+    const coreStar = rank === 2;
     const locked = id === selected;
     const inSubtree=subtreeSelection.has(id);
     const active = locked || inSubtree || id === hovered || id === linking;
@@ -1210,21 +1234,24 @@ function draw() {
     const pulse = arrivalAge>=0&&arrivalAge<850 ? Math.sin(arrivalAge/850*Math.PI)*2.2 : 0;
     const radius = (active ? 7.8 : 6.4) * nodeScale + pulse;
     const color = pointColor(layout.spots[id]);
-    traceSpot(p.x, p.y, temp ? radius * 1.45 : radius, temp);
+    const starOuter = coreStar ? radius * 1.62 : temp ? radius * 1.48 : radius;
+    traceSpot(p.x, p.y, starOuter, rank);
     ctx.fillStyle = ctx.strokeStyle = color;
     ctx.shadowBlur = 0;
     if (data.nodes[id].answer) ctx.fill();
     else { ctx.lineWidth = 1.7; ctx.stroke(); }
     ctx.shadowBlur = 0;
     if (active) {
-      traceSpot(p.x, p.y, temp ? radius * 1.8 : radius + 5, temp);
+      const ring = coreStar ? radius * 2.02 : temp ? radius * 1.88 : radius + 5;
+      traceSpot(p.x, p.y, ring, rank);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke();
-      traceSpot(p.x, p.y, temp ? radius * 1.8 : radius + 5, temp);
+      traceSpot(p.x, p.y, ring, rank);
       ctx.strokeStyle = inSubtree ? subtreeColor : color; ctx.lineWidth = locked ? 2.8 : inSubtree ? 2.1 : 1.5; ctx.stroke();
     } else if (matched) {
-      traceSpot(p.x, p.y, temp ? radius * 1.72 : radius + 4.2, temp);
+      const ring = coreStar ? radius * 1.94 : temp ? radius * 1.8 : radius + 4.2;
+      traceSpot(p.x, p.y, ring, rank);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
-      traceSpot(p.x, p.y, temp ? radius * 1.72 : radius + 4.2, temp);
+      traceSpot(p.x, p.y, ring, rank);
       ctx.strokeStyle = color; ctx.lineWidth = 1.65; ctx.stroke();
     }
     if (unread.has(id)&&!semantic.groups.has(id)) {
@@ -1276,7 +1303,10 @@ function draw() {
   }
   $('edge-color').disabled = !incoming;
   $('edge-color').value = (incoming && layout.edgeStyles?.[edgeKey(...incoming)]?.color) || '#98a0aa';
-  $('temp').setAttribute('aria-pressed', String(Boolean(layout.spots[selected]?.temp)));
+  const selStarRank = starRank(layout.spots[selected]);
+  $('temp').setAttribute('aria-pressed', String(selStarRank > 0));
+  $('temp').dataset.starLevel = String(selStarRank);
+  $('temp').title = selStarRank === 2 ? 'Core star (★) · Click to clear' : selStarRank === 1 ? 'Marked (✦) · Click again for Core ★' : 'Mark node (✦ important → ★ core)';
   $('hide').setAttribute('aria-pressed', String(Boolean(layout.spots[selected]?.hidden)));
   $('hide').setAttribute('aria-label',layout.spots[selected]?.hidden?'Restore node':'Deprecate node');
   $('hide').title=layout.spots[selected]?.hidden?'Restore node':'Deprecate node';
@@ -1500,11 +1530,18 @@ $('temp').onclick = () => {
   if (!selected) return;
   const before = structuredClone(layout);
   const targets=selectedTargets();
-  const starred=!targets.every(id=>layout.spots[id]?.temp);
-  for(const id of targets) if(layout.spots[id]) layout.spots[id].temp=starred;
+  const nextRank=targets.every(id=>starRank(layout.spots[id])===2)?0
+    : targets.every(id=>starRank(layout.spots[id])>=1)?2:1;
+  for(const id of targets) {
+    if(!layout.spots[id]) continue;
+    layout.spots[id].temp=nextRank>0;
+    if(nextRank===2) layout.spots[id].starLevel=2;
+    else delete layout.spots[id].starLevel;
+  }
+  const label=nextRank===2?'set as Core star (★)':nextRank===1?'marked (✦)':'unmarked';
   $('hint').textContent=targets.length>1
-    ? `${targets.length} subtree nodes ${starred?'starred':'unstarred'}`
-    : starred?'Node starred':'Star removed';
+    ? `${targets.length} subtree nodes ${label}`
+    : nextRank===2?'Core star set (★) · Click again to clear':nextRank===1?'Marked (✦) · Click again for Core ★':'Star removed';
   saveEdit(before);
 };
 $('hide').onclick = () => {
@@ -1752,9 +1789,10 @@ function buildContextBranches(order,nodes,spots,edges) {
     }
     member.sort((a,b)=>indexMap.get(a)-indexMap.get(b));
     const starredCount=member.filter(id=>spots[id]?.temp).length;
-    branches.push({id:member[0],ids:member,starredCount,firstIndex:indexMap.get(member[0])});
+    const coreCount=member.filter(id=>spots[id]?.temp&&spots[id]?.starLevel===2).length;
+    branches.push({id:member[0],ids:member,starredCount,coreCount,firstIndex:indexMap.get(member[0])});
   }
-  return branches.sort((a,b)=>Number(b.starredCount>0)-Number(a.starredCount>0)||a.firstIndex-b.firstIndex);
+  return branches.sort((a,b)=>Number(b.coreCount>0)-Number(a.coreCount>0)||Number(b.starredCount>0)-Number(a.starredCount>0)||a.firstIndex-b.firstIndex);
 }
 function defaultContextSelection(order,spots,subtreeIds,selectedId) {
   const active=(order??[]).filter(id=>Object.hasOwn(spots??{},id)&&!spots[id]?.hidden);
@@ -1773,7 +1811,8 @@ function formatContextMarkdown(title,branches,order,nodes,spots,pickedIds) {
   chosen.forEach((branch,bi)=>{
     if(chosen.length>1) lines.push('',`## Branch ${bi+1} (${branch.ids.length} Q&A)`);
     for(const id of branch.ids) {
-      const node=nodes[id], star=spots?.[id]?.temp?' ★':'';
+      const node=nodes[id], isCore=Boolean(spots?.[id]?.temp&&spots[id]?.starLevel===2);
+      const star=isCore?' ★ [Core]':spots?.[id]?.temp?' ✦':'';
       const num=turnNumbers.get(id)??'';
       lines.push('',`### Q${num}${star}: ${node.question.trim()}`,(node.answer||'*(Unanswered)*').trim());
     }
@@ -1808,7 +1847,7 @@ function renderContextDialog() {
     if(branch.starredCount) {
       const starSpan=document.createElement('span');
       starSpan.className='context-branch-star';
-      starSpan.textContent=` · ★ ${branch.starredCount}`;
+      starSpan.textContent=branch.coreCount?` · ★ ${branch.coreCount} · ✦ ${branch.starredCount}`:` · ✦ ${branch.starredCount}`;
       meta.append(starSpan);
     }
     head.append(headCheck,label,meta);
@@ -1829,10 +1868,15 @@ function renderContextDialog() {
       num.textContent='#'+(turnNumbers.get(id)??'');
       const q=document.createElement('span');
       q.className='context-q';
-      if(layout.spots[id]?.temp) {
+      if(layout.spots[id]?.temp&&layout.spots[id]?.starLevel===2) {
+        const s=document.createElement('span');
+        s.className='context-core';
+        s.textContent='★ Core';
+        q.append(s);
+      } else if(layout.spots[id]?.temp) {
         const s=document.createElement('span');
         s.className='context-star';
-        s.textContent='★';
+        s.textContent='✦';
         q.append(s);
       }
       q.append(document.createTextNode(data.nodes[id].question.replace(/\s+/g,' ').slice(0,140)));
@@ -1846,29 +1890,44 @@ function renderContextDialog() {
   list.scrollTop=prevScroll;
   const count=contextPicked.size;
   $('context-summary').textContent=`${count} Q&A selected`;
-  $('context-copy').disabled=count===0;
+  $('context-copy').disabled=$('context-save').disabled=count===0;
   const allIds=contextBranches.flatMap(b=>b.ids);
-  const starredIds=allIds.filter(id=>layout.spots[id]?.temp);
+  const coreIds=allIds.filter(id=>starRank(layout.spots[id])===2);
+  const starredIds=allIds.filter(id=>starRank(layout.spots[id])>=1);
   const activeSub=[...subtreeSelection].filter(id=>layout.spots[id]&&!layout.spots[id].hidden);
   const matchesSet=target=>target.length>0&&target.length===contextPicked.size&&target.every(id=>contextPicked.has(id));
+  $('ctx-preset-core').disabled=coreIds.length===0;
+  $('ctx-preset-core').setAttribute('aria-pressed',String(matchesSet(coreIds)));
   $('ctx-preset-star').disabled=starredIds.length===0;
   $('ctx-preset-star').setAttribute('aria-pressed',String(matchesSet(starredIds)));
   $('ctx-preset-subtree').hidden=activeSub.length===0;
   $('ctx-preset-subtree').setAttribute('aria-pressed',String(matchesSet(activeSub)));
   $('ctx-preset-all').setAttribute('aria-pressed',String(matchesSet(allIds)));
 }
+let copyFeedbackTimer;
+function resetCopyButton() {
+  clearTimeout(copyFeedbackTimer);
+  $('context-copy').textContent='Copy Context Markdown';
+  $('context-copy').dataset.copied='false';
+}
 function openContextDialog() {
   if(!visibleIds().length) return;
   closeGroup();
+  resetCopyButton();
   contextBranches=buildContextBranches(data?.order,data?.nodes,layout?.spots,layout?.edges);
   contextPicked=new Set(defaultContextSelection(data?.order,layout?.spots,subtreeSelection,selected));
   $('context-list').scrollTop=0;
+  $('context-fallback').hidden=true;
   renderContextDialog();
   if(!$('context-dialog').open) $('context-dialog').showModal();
 }
 $('context-open').onclick=openContextDialog;
+$('ctx-preset-core').onclick=()=>{
+  contextPicked=new Set(contextBranches.flatMap(b=>b.ids).filter(id=>starRank(layout.spots[id])===2));
+  renderContextDialog();
+};
 $('ctx-preset-star').onclick=()=>{
-  contextPicked=new Set(contextBranches.flatMap(b=>b.ids).filter(id=>layout.spots[id]?.temp));
+  contextPicked=new Set(contextBranches.flatMap(b=>b.ids).filter(id=>starRank(layout.spots[id])>=1));
   renderContextDialog();
 };
 $('ctx-preset-subtree').onclick=()=>{
@@ -1883,22 +1942,85 @@ $('ctx-preset-clear').onclick=()=>{
   contextPicked.clear();
   renderContextDialog();
 };
+$('context-save').onclick=async()=>{
+  const text=formatContextMarkdown(data?.title,contextBranches,data?.order,data?.nodes,layout?.spots,contextPicked);
+  if(!text) return;
+  const slug=String(data?.title||'branchfold-context').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)||'branchfold-context';
+  const filename=`${slug}.md`;
+  $('context-save').disabled=true;
+  $('context-summary').textContent='Opening system Save dialog…';
+  try {
+    if(host.exportMarkdown) {
+      const result=await host.exportMarkdown(filename,text);
+      if(result?.cancelled) {
+        $('context-summary').textContent='Save cancelled';
+        return;
+      }
+      if(result?.saved) {
+        const msg=`Saved to ${result.path}`;
+        $('context-summary').textContent=msg;
+        $('hint').textContent=msg;
+        return;
+      }
+    }
+    if(window.showSaveFilePicker) {
+      const handle=await window.showSaveFilePicker({suggestedName:filename,types:[{description:'Markdown',accept:{'text/markdown':['.md']}}]});
+      const writable=await handle.createWritable();
+      await writable.write(text);
+      await writable.close();
+      const msg=`Saved ${handle.name}`;
+      $('context-summary').textContent=msg;
+      $('hint').textContent=msg;
+      return;
+    }
+    const url=URL.createObjectURL(new Blob([text],{type:'text/markdown;charset=utf-8'}));
+    const link=document.createElement('a');
+    link.href=url; link.download=filename;
+    $('context-dialog').append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    $('context-summary').textContent=`Downloaded ${filename}`;
+  } catch(error) {
+    if(error?.name==='AbortError') $('context-summary').textContent='Save cancelled';
+    else $('context-summary').textContent=error?.message||'Could not save file';
+  } finally {
+    $('context-save').disabled=contextPicked.size===0;
+  }
+};
 $('context-copy').onclick=async()=>{
   const text=formatContextMarkdown(data?.title,contextBranches,data?.order,data?.nodes,layout?.spots,contextPicked);
   if(!text) return;
-  try {
-    if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
-    else {
-      const area=document.createElement('textarea');
-      area.value=text; area.style.position='fixed'; area.style.opacity='0';
-      document.body.append(area); area.select(); document.execCommand('copy'); area.remove();
-    }
-    const msg=`Copied ${contextPicked.size} curated Q&A · Paste into AI chat to summarize or continue`;
+  let copied=false;
+  if(navigator.clipboard?.writeText) {
+    try {await navigator.clipboard.writeText(text); copied=true;} catch {}
+  }
+  if(!copied) {
+    const area=document.createElement('textarea');
+    area.value=text; area.setAttribute('readonly','');
+    area.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';
+    $('context-dialog').append(area);
+    area.focus({preventScroll:true});
+    area.select();
+    try {copied=Boolean(document.execCommand('copy'));} catch {}
+    area.remove();
+  }
+  if(copied) {
+    $('context-fallback').hidden=true;
+    const msg=`Copied ${contextPicked.size} Q&A · Paste into AI chat (Ctrl+V / Cmd+V)`;
     $('context-summary').textContent=msg;
     $('hint').textContent=msg;
-    setTimeout(()=>{if($('context-dialog').open) $('context-dialog').close();},420);
-  } catch {
-    $('context-summary').textContent='Clipboard blocked · Try again';
+    $('context-copy').textContent=`✓ Copied (${contextPicked.size})`;
+    $('context-copy').dataset.copied='true';
+    clearTimeout(copyFeedbackTimer);
+    copyFeedbackTimer=setTimeout(resetCopyButton,2000);
+  } else {
+    const box=$('context-fallback');
+    box.value=text;
+    box.hidden=false;
+    box.focus({preventScroll:true});
+    box.select();
+    $('context-summary').textContent='Clipboard restricted · Press Ctrl+C (Cmd+C) to copy';
   }
 };
 $('detail-button').onclick = () => { markSeen(selected); showDetail(selected); draw(); };

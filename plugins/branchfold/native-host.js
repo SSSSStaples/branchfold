@@ -46,13 +46,13 @@
   let bridged = false;
   let parentOrigin = '*';
   const send = message => parent.postMessage({jsonrpc:'2.0', ...message}, parentOrigin);
-  function request(method, params) {
+  function request(method, params, timeout = 6000) {
     const id = 'atlas-' + ++serial;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         awaiters.delete(id);
         reject(Error('The desktop host did not respond'));
-      }, 6000);
+      }, timeout);
       awaiters.set(id, message => {
         clearTimeout(timer);
         if (message.error) reject(Error(message.error.message));
@@ -84,6 +84,9 @@
   const unused = {addListener() {}};
   globalThis.atlasHost = {
     native:true,
+    exportMarkdown(filename, content) {
+      return appCall('export_branchfold_markdown', {filename, content}, 120000);
+    },
     tabs:{
       async query() {return current ? [{id:1,url:'https://chatgpt.com/c/' + current.chat,title:current.data.title}] : [];},
       async sendMessage() {return current ? {matched:current.data.order.length,label:current.label} : null;},
@@ -109,8 +112,8 @@
       }
     }
   };
-  async function appCall(name, args) {
-    const result = bridged ? await request('tools/call',{name,arguments:args})
+  async function appCall(name, args, timeout = 6000) {
+    const result = bridged ? await request('tools/call',{name,arguments:args},timeout)
       : await window.openai?.callTool?.(name,args);
     if (!result) throw Error('Disconnected · Click refresh to reconnect.');
     if (result?.isError) throw Error(result.content?.[0]?.text || 'Could not read local data');
