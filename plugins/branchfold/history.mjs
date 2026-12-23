@@ -155,15 +155,17 @@ export function readSession(id, since) {
   const file=entries.get(id);
   if (!file) throw Error('No conversation selected. Refresh the local conversation list first.');
   const parts=file.paths.map(path=>({path,info:lstatSync(path)}));
-  if (parts.some(({info})=>!info.isFile()) || parts.reduce((sum,{info})=>sum+info.size,0)>64*1024*1024) throw Error('Could not read this local conversation.');
+  if (parts.some(({info})=>!info.isFile()) || parts.reduce((sum,{info})=>sum+info.size,0)>128*1024*1024) throw Error('Could not read this local conversation.');
   const revision=parts.map(({info})=>info.mtimeMs+':'+info.size).join('|');
   const title=sessionTitles().get(file.session)||file.title||'';
   const titledRevision=revision+'|'+title;
   if (since===titledRevision) return {unchanged:true,revision:titledRevision};
-  const rows=parts.flatMap(({path})=>turnsFrom(readFileSync(path,'utf8')));
+  const allRows=parts.flatMap(({path})=>turnsFrom(readFileSync(path,'utf8')));
+  const trimmed=allRows.length>2000;
+  const rows=trimmed?allRows.slice(-2000):allRows;
   const nodes=Object.fromEntries(rows.map(row=>[row.id,{...row,keys:[]}]));
   return {
-    chat:id,label:'Local Codex',revision:titledRevision,
-    data:{title:title||rows[0]?.question.replace(/\s+/g,' ').slice(0,80)||file.first||file.project||'Codex conversation',order:rows.map(row=>row.id),nodes}
+    chat:id,label:trimmed?`Local Codex · Latest 2,000 of ${allRows.length} Q&A`:'Local Codex',revision:titledRevision,
+    data:{title:title||allRows[0]?.question.replace(/\s+/g,' ').slice(0,80)||file.first||file.project||'Codex conversation',order:rows.map(row=>row.id),nodes}
   };
 }

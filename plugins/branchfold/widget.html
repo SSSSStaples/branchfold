@@ -59,7 +59,8 @@ body[data-theme=sage] #theme-dot{background:#cdddc9}
 #clusters button{position:absolute;height:24px;padding:0 8px;background:white;box-shadow:0 1px 6px #0002;border:1px solid #0002;font-size:11px;font-weight:650;white-space:nowrap}
 #clusters button:hover,#clusters [aria-expanded=true]{background:#edf5ff;border-color:#0071e3}
 #clusters span,.group-unread{color:#0066ce;font-weight:650}
-#group-panel{position:absolute;z-index:12;width:min(320px,94%);max-height:65%;overflow:auto;overscroll-behavior:contain;background:#fff;border:1px solid #0002;border-radius:16px;box-shadow:0 10px 34px #0002;padding:0 6px 6px}
+#group-panel{position:absolute;z-index:12;width:min(320px,94%);max-height:65%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b8b8bd transparent;background:#fff;border:1px solid #0002;border-radius:16px;box-shadow:0 10px 34px #0002;padding:0 6px 6px}
+#group-panel::-webkit-scrollbar{width:8px}#group-panel::-webkit-scrollbar-track{background:transparent}#group-panel::-webkit-scrollbar-thumb{background:#b8b8bd;border:2px solid transparent;border-radius:999px;background-clip:padding-box}
 #group-panel header{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:#fff;font-size:12px}
 #group-items button{display:flex;align-items:baseline;gap:9px;width:100%;text-align:left;height:auto;padding:10px 8px;background:white;line-height:1.5;overflow-wrap:anywhere}
 #group-items button:hover{background:#eef5ff}
@@ -119,8 +120,14 @@ body[data-theme=sage] #sky{background:radial-gradient(circle at 50% 42%,#f4f8f1 
 dialog{width:min(92vw,620px);height:min(82vh,760px);max-height:82vh;padding:0;border:1px solid #00000010;border-radius:22px;color:inherit;background:#fffffff5;box-shadow:0 22px 70px #0003;backdrop-filter:blur(24px);overflow:hidden}
 dialog::backdrop{background:#0005;backdrop-filter:blur(4px)}
 .dialog-frame{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;overflow:hidden}
-.dialog-bar{position:relative;z-index:1;display:flex;justify-content:flex-end;padding:12px 12px 6px;background:#fffffff5}
+.dialog-bar{position:relative;z-index:1;display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:12px 12px 6px;background:#fffffff5}
 .dialog-bar form{margin:0}
+.detail-star{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;background:#ebebf0;font-size:12px;font-weight:600;color:#3a3a3c}
+.detail-star:hover:enabled{background:#dedee4}
+.detail-star[data-star-level="1"]{color:#095ebd;background:#e0eeff}
+.detail-star[data-star-level="1"]:hover:enabled{background:#cfe4ff}
+.detail-star[data-star-level="2"]{color:#fff;background:#b97900}
+.detail-star[data-star-level="2"]:hover:enabled{background:#a36a00}
 .dialog-close{border-radius:50%;background:#e8e8ed}
 .dialog-body{padding:2px 26px 26px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b8b8bd transparent}
 .dialog-body::-webkit-scrollbar,.context-list::-webkit-scrollbar{width:9px}.dialog-body::-webkit-scrollbar-track,.context-list::-webkit-scrollbar-track{background:transparent}.dialog-body::-webkit-scrollbar-thumb,.context-list::-webkit-scrollbar-thumb{background:#b8b8bd;border:3px solid transparent;border-radius:999px;background-clip:padding-box}
@@ -249,7 +256,7 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
 </main>
 <dialog id="detail">
   <div class="dialog-frame">
-    <div class="dialog-bar"><form method="dialog"><button class="dialog-close icon-button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form></div>
+    <div class="dialog-bar"><button id="detail-star" class="detail-star" type="button" data-star-level="0" title="Mark as important (✦) or Core (★)">☆ Star</button><form method="dialog"><button class="dialog-close icon-button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form></div>
     <div class="dialog-body">
       <h2 id="question"></h2>
       <p id="answer"></p>
@@ -264,7 +271,7 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
 </dialog>
 <dialog id="context-dialog" aria-labelledby="context-heading">
   <div class="dialog-frame">
-    <div class="dialog-bar"><form method="dialog"><button class="dialog-close icon-button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form></div>
+    <div class="dialog-bar"><button id="detail-star" class="detail-star" type="button" data-star-level="0" title="Mark as important (✦) or Core (★)">☆ Star</button><form method="dialog"><button class="dialog-close icon-button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form></div>
     <div class="context-head">
       <h2 id="context-heading">Curate Core Context</h2>
       <p class="context-sub">Pre-selected from ★ starred nodes. Adjust chains or individual Q&A before copying for AI.</p>
@@ -604,15 +611,26 @@ function arrange(layout, order) {
 }
 
 function withSpots(layout, order) {
+  if (!Object.keys(layout.spots ?? {}).length && order.length > 12) {
+    const edges = order.slice(1).map((id, i) => [order[i], id]);
+    return {
+      ...layout,
+      nextIndex: order.length,
+      edges,
+      autoEdges: edges.map(edge => JSON.stringify(edge)),
+      spots: Object.fromEntries(order.map(id => [id, {
+        position: [0, 0],
+        temp: false, hidden: false, manual: false
+      }]))
+    };
+  }
   const next = {...layout, spots: {...layout.spots}};
-  const right = order.reduce((max, id) => Math.max(max, next.spots[id]?.position[0] ?? -2), -2);
-  let added = 0;
+  let right = order.reduce((max, id) => Math.max(max, next.spots[id]?.position[0] ?? -2), -2);
   for (const id of order) {
     if (Object.hasOwn(next.spots, id)) continue;
-    const column=Math.floor(added/6), row=added%6;
-    next.spots[id] = {position: [right+1.9+column*1.8,row*2.15], temp: false, hidden: false, manual: false};
+    right += 1.9;
+    next.spots[id] = {position: [right, 0], temp: false, hidden: false, manual: false};
     next.nextIndex++;
-    added++;
   }
   return next;
 }
@@ -625,17 +643,24 @@ function appendTurns(layout, order, addedIds, nodes={}) {
   const horizontalGap=1.8;
   const occupied=()=>Object.values(next.spots).map(spot=>spot.position);
   const freePosition=(parent,index)=>{
+    const positions=occupied();
     if(!parent) {
-      const right=Math.max(-2,...occupied().map(position=>position[0]));
-      return [right+horizontalGap+Math.floor(index/6)*horizontalGap,(index%6)*verticalGap];
+      const right=Math.max(-2,...positions.map(position=>position[0]));
+      return [right+horizontalGap,0];
     }
     const [x,y]=next.spots[parent].position;
-    const offsets=[0,1,-1,2,-2,3,-3];
-    for(const offset of offsets) {
+    const straight=[x,y+verticalGap];
+    if(positions.every(position=>Math.hypot(position[0]-straight[0],position[1]-straight[1])>1.25)) return straight;
+    const branchOffsets=[1,-1,2,-2,3,-3,4,-4,5,-5];
+    for(const offset of branchOffsets) {
       const candidate=[x+offset*horizontalGap,y+verticalGap];
-      if(occupied().every(position=>Math.hypot(position[0]-candidate[0],position[1]-candidate[1])>1.25)) return candidate;
+      if(positions.every(position=>Math.abs(position[0]-candidate[0])>=1.15)) return candidate;
     }
-    return [x+(index+1)*horizontalGap,y+verticalGap];
+    for(const offset of branchOffsets) {
+      const candidate=[x+offset*horizontalGap,y+verticalGap];
+      if(positions.every(position=>Math.hypot(position[0]-candidate[0],position[1]-candidate[1])>1.25)) return candidate;
+    }
+    return [Math.max(x,...positions.map(position=>position[0]))+horizontalGap,y+verticalGap];
   };
   // Explicit branch origin wins. Otherwise continue below the node the user is
   // currently working from; fall back to the previous turn for hands-free flow.
@@ -721,10 +746,11 @@ function enhanceSelect(select, dropUp = false) {
   options.className = 'select-options'; options.setAttribute('role', 'listbox');
   menu.append(options);
   select.before(shell); shell.append(select, trigger, menu); select.hidden = true;
-  function render() {
+  function render(buildList = false) {
     const current = select.selectedOptions[0] ?? select.options[0];
     label.textContent = current?.textContent || select.getAttribute('aria-label') || '';
     trigger.disabled = select.disabled;
+    if (!buildList && menu.hidden) return;
     options.replaceChildren(...[...select.options].map(option => {
       const item = document.createElement('button');
       item.type = 'button'; item.className = 'select-option'; item.textContent = option.textContent;
@@ -739,14 +765,15 @@ function enhanceSelect(select, dropUp = false) {
   }
   trigger.onclick = () => {
     const opening = shell.dataset.open !== 'true';
-    closeSelectMenus(shell); render();
+    closeSelectMenus(shell);
+    if (opening) render(true);
     shell.dataset.open = String(opening); menu.hidden = !opening;
     trigger.setAttribute('aria-expanded', String(opening));
   };
-  new MutationObserver(render).observe(select, {childList:true,subtree:true,attributes:true});
-  select.addEventListener('change', render);
-  select._syncMenu = render;
-  render();
+  new MutationObserver(() => render(false)).observe(select, {childList:true,subtree:true,attributes:true});
+  select.addEventListener('change', () => render(false));
+  select._syncMenu = () => render(false);
+  render(false);
 }
 enhanceSelect($('local-session'));
 enhanceSelect($('pick'), true);
@@ -801,6 +828,18 @@ function persist() {
   if (!chat) return;
   const key = layoutKey(chat);
   const value = structuredClone(layout);
+  const spotKeys = Object.keys(value.spots ?? {});
+  if (spotKeys.length > 2000) {
+    const active = new Set(data?.order ?? []);
+    const removable = spotKeys.filter(id => !active.has(id) && !value.spots[id]?.temp);
+    for (const id of removable) {
+      if (Object.keys(value.spots).length <= 2000) break;
+      delete value.spots[id];
+    }
+    value.edges = (value.edges ?? []).filter(([from, to]) => Object.hasOwn(value.spots, from) && Object.hasOwn(value.spots, to));
+    if (Array.isArray(value.seenIds)) value.seenIds = value.seenIds.filter(id => Object.hasOwn(value.spots, id));
+    if (value.branchAnchor && !Object.hasOwn(value.spots, value.branchAnchor)) delete value.branchAnchor;
+  }
   writes = writes.catch(() => {}).then(() => host.storage.local.set({[key]: value}));
   writes.catch(() => { $('hint').textContent = 'Could not save the Branchfold layout.'; });
 }
@@ -939,9 +978,27 @@ function traceSpot(x, y, radius, rank) {
   ctx.closePath();
 }
 
+function drawClusterCapsule(x, y, radius, color) {
+  const r = radius * .92;
+  const step = radius * .62;
+  const offsets = [-1.5, -0.5, 0.5, 1.5];
+  const alphas = [0.42, 0.62, 0.82, 1];
+  const baseAlpha = ctx.globalAlpha;
+  for (let i = 0; i < offsets.length; i++) {
+    const cy = y + offsets[i] * step;
+    ctx.globalAlpha = baseAlpha;
+    ctx.beginPath(); ctx.arc(x, cy, r + 1.35, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.globalAlpha = baseAlpha * alphas[i];
+    ctx.beginPath(); ctx.arc(x, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.fill();
+  }
+  ctx.globalAlpha = baseAlpha;
+}
 const starRank = spot => !spot?.temp ? 0 : spot.starLevel === 2 ? 2 : 1;
 const badges=new Map();
 let expandedGroup=null;
+let semanticGroups=new Map();
 const search={open:false,query:'',matches:[],matchSet:new Set(),index:-1};
 function findSearchMatches(order,nodes,spots,rawQuery) {
   const q=String(rawQuery??'').trim().toLowerCase();
@@ -1093,11 +1150,6 @@ function semanticClusters(ids, unread, width, height) {
     children.get(from).push(to);
     parentCount.set(to,(parentCount.get(to)??0)+1);
   }
-  const protectedNode=id=>id===selected||id===linking||gesture?.id===id||
-    (typeof search!=='undefined'&&search.matchSet.has(id))||
-    layout.spots[id]?.hidden||layout.spots[id]?.temp||layout.branchAnchor===id||subtreeSelection.has(id)||
-    (children.get(id)?.length??0)!==1||(parentCount.get(id)??0)!==1;
-  // Traverse from chain heads even if links run against the Q&A time order.
   const continuation=new Set(), gaps=new Map(), parents=new Map();
   for(const [from,list] of children) {
     if(list.length!==1) continue;
@@ -1105,6 +1157,14 @@ function semanticClusters(ids, unread, width, height) {
     gaps.set(from,Math.hypot(a.x-b.x,a.y-b.y));
     parents.set(to,from);
   }
+  const stackedRoot=id=>(parentCount.get(id)??0)===0&&(gaps.get(id)??Infinity)<=2;
+  const stackedLeaf=id=>(children.get(id)?.length??0)===0&&(gaps.get(parents.get(id))??Infinity)<=2;
+  const searchBreakout=id=>typeof search!=='undefined'&&search.matchSet.size<=25&&search.matchSet.has(id)&&(gaps.get(id)??Infinity)>2&&(gaps.get(parents.get(id))??Infinity)>2;
+  const protectedNode=id=>id===selected||id===linking||(gesture?.id===id&&!gesture?.cluster)||
+    searchBreakout(id)||
+    layout.spots[id]?.hidden||layout.spots[id]?.temp||layout.branchAnchor===id||subtreeSelection.has(id)||
+    ((children.get(id)?.length??0)!==1&&!stackedLeaf(id))||((parentCount.get(id)??0)!==1&&!stackedRoot(id));
+  // Traverse from chain heads even if links run against the Q&A time order.
   for(const [from,gap] of gaps) {
     const to=children.get(from)[0];
     if(protectedNode(from)||protectedNode(to)) continue;
@@ -1166,6 +1226,7 @@ function draw() {
   $('zoom-info').textContent=percent+'%';
   renderGroups(semantic.groups,width,height);
   semanticHitIds=semantic.representatives;
+  semanticGroups=semantic.groups;
   edgeHandle = null;
   edgePaths = [];
   if (ids.length) {
@@ -1188,6 +1249,7 @@ function draw() {
   for (const [from, to] of layout.edges) {
     const a = screen.get(from), b = screen.get(to);
     if (!a || !b) continue;
+    if (Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5) continue;
     ctx.globalAlpha = !filtering || (search.matchSet.has(from) && search.matchSet.has(to)) ? 1
       : (search.matchSet.has(from) || search.matchSet.has(to) ? 0.34 : 0.16);
     const key = edgeKey(from, to);
@@ -1221,7 +1283,8 @@ function draw() {
   for (const [id, p] of screen) {
     if(!semantic.representatives.has(id)) continue;
     if (p.x < -25 || p.x > width + 25 || p.y < -25 || p.y > height + 25) continue;
-    const matched = filtering && search.matchSet.has(id);
+    const isCluster = semantic.groups.has(id);
+    const matched = filtering && (search.matchSet.has(id) || (isCluster && semantic.groups.get(id).ids.some(member => search.matchSet.has(member))));
     ctx.globalAlpha = !filtering || matched ? 1 : 0.18;
     const rank = starRank(layout.spots[id]);
     const temp = rank > 0;
@@ -1234,13 +1297,17 @@ function draw() {
     const pulse = arrivalAge>=0&&arrivalAge<850 ? Math.sin(arrivalAge/850*Math.PI)*2.2 : 0;
     const radius = (active ? 7.8 : 6.4) * nodeScale + pulse;
     const color = pointColor(layout.spots[id]);
-    const starOuter = coreStar ? radius * 1.62 : temp ? radius * 1.48 : radius;
-    traceSpot(p.x, p.y, starOuter, rank);
-    ctx.fillStyle = ctx.strokeStyle = color;
-    ctx.shadowBlur = 0;
-    if (data.nodes[id].answer) ctx.fill();
-    else { ctx.lineWidth = 1.7; ctx.stroke(); }
-    ctx.shadowBlur = 0;
+    if (isCluster) {
+      drawClusterCapsule(p.x, p.y, radius, color);
+    } else {
+      const starOuter = coreStar ? radius * 1.62 : temp ? radius * 1.48 : radius;
+      traceSpot(p.x, p.y, starOuter, rank);
+      ctx.fillStyle = ctx.strokeStyle = color;
+      ctx.shadowBlur = 0;
+      if (data.nodes[id].answer) ctx.fill();
+      else { ctx.lineWidth = 1.7; ctx.stroke(); }
+      ctx.shadowBlur = 0;
+    }
     if (active) {
       const ring = coreStar ? radius * 2.02 : temp ? radius * 1.88 : radius + 5;
       traceSpot(p.x, p.y, ring, rank);
@@ -1276,7 +1343,8 @@ function draw() {
   const caption = data?.nodes[hovered ?? selected];
   $('caption').hidden = !caption;
   $('caption').textContent = caption?.question ?? '';
-  const signature = JSON.stringify(ids.map(id => [id, data.nodes[id].question]));
+  const lastId = ids.at(-1);
+  const signature = `${chat ?? ''}|${ids.length}|${ids[0] ?? ''}|${lastId ?? ''}|${lastId ? data.nodes[lastId]?.question?.slice(0, 24) : ''}`;
   if (signature !== optionsKey) {
     optionsKey = signature;
     $('pick').replaceChildren(new Option('Select a spot', ''), ...ids.map(id => new Option(data.nodes[id].question.slice(0, 62), id)));
@@ -1319,8 +1387,15 @@ function draw() {
 }
 
 function hit(x, y) {
-  return [...screen].map(([id, p]) => ({id, distance: Math.hypot(x - p.x, y - p.y)}))
-    .filter(p => (!semanticHitIds||semanticHitIds.has(p.id))&&p.distance <= 18).sort((a, b) => a.distance - b.distance)[0]?.id;
+  let bestId, bestDist = 18;
+  const pool = semanticHitIds ?? screen.keys();
+  for (const id of pool) {
+    const p = screen.get(id);
+    if (!p) continue;
+    const distance = Math.hypot(x - p.x, y - p.y);
+    if (distance <= bestDist) { bestDist = distance; bestId = id; }
+  }
+  return bestId;
 }
 function cubic(path, t) {
   const u = 1-t, c = path.control;
@@ -1340,6 +1415,26 @@ function disconnect(edge) {
   layout.edges = layout.edges.filter(([from,to]) => edgeKey(from,to) !== edge.key);
   layout.autoEdges=(layout.autoEdges ?? []).filter(key=>key!==edge.key);
   if (layout.edgeStyles) delete layout.edgeStyles[edge.key];
+  const hasParent=layout.edges.some(([,to])=>to===edge.to);
+  const childSpot=layout.spots[edge.to];
+  if(!hasParent && childSpot) {
+    const [cx,cy]=childSpot.position;
+    const group=descendants(edge.to);
+    const others=Object.entries(layout.spots).filter(([id])=>!group.has(id)).map(([,s])=>s.position);
+    const blockedAbove=others.some(([ox,oy])=>oy<cy-0.1&&Math.abs(ox-cx)<1.15);
+    if(blockedAbove) {
+      let shift=null;
+      for(const step of [1,-1,2,-2,3,-3,4,-4,5,-5]) {
+        const dx=step*1.9;
+        if(others.every(([ox])=>Math.abs(ox-(cx+dx))>=1.15)) { shift=dx; break; }
+      }
+      if(shift==null) shift=Math.max(cx,...others.map(([ox])=>ox))+1.9-cx;
+      for(const id of group) {
+        if(!layout.spots[id]) continue;
+        layout.spots[id].position=[layout.spots[id].position[0]+shift,layout.spots[id].position[1]];
+      }
+    }
+  }
   hoveredEdge = null;
   $('hint').textContent = 'Connection removed · Undo available';
   saveEdit(before);
@@ -1448,7 +1543,11 @@ $('search-toggle').onclick=()=>search.open?closeSearch(true):openSearch();
 $('search-close').onclick=()=>closeSearch(true);
 $('search-prev').onclick=()=>jumpToMatch(search.index-1);
 $('search-next').onclick=()=>jumpToMatch(search.index+1);
-$('search-input').addEventListener('input',()=>runSearch($('search-input').value));
+let searchTimer;
+$('search-input').addEventListener('input',()=>{
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(()=>runSearch($('search-input').value),120);
+});
 $('search-input').addEventListener('keydown',event=>{
   if(event.key==='Escape') {event.preventDefault();event.stopPropagation();closeSearch(true);return;}
   if(event.key==='Enter') {
@@ -1526,23 +1625,73 @@ $('link').onclick = () => {
   $('hint').textContent = linking ? 'Select the second node' : linking === '' ? 'Select the first node' : 'Drag to arrange · Scroll to zoom · Ctrl-click to connect';
   draw();
 };
-$('temp').onclick = () => {
-  if (!selected) return;
+function extractFromStack(id) {
+  const spot=layout.spots[id];
+  if(!spot) return false;
+  const [bx,by]=spot.position;
+  const stacked=Object.entries(layout.spots).some(([other,s])=>other!==id&&Math.hypot(s.position[0]-bx,s.position[1]-by)<0.35);
+  if(!stacked) return false;
+  const incoming=layout.edges.filter(([,to])=>to===id).map(([from])=>from);
+  const outgoing=layout.edges.filter(([from])=>from===id).map(([,to])=>to);
+  layout.edges=layout.edges.filter(([from,to])=>from!==id&&to!==id);
+  if(incoming.length===1&&outgoing.length===1&&incoming[0]!==outgoing[0]&&
+     !layout.edges.some(([from,to])=>from===incoming[0]&&to===outgoing[0])) {
+    layout.edges.push([incoming[0],outgoing[0]]);
+  }
+  const validKeys=new Set(layout.edges.map(([from,to])=>edgeKey(from,to)));
+  layout.edgeStyles=Object.fromEntries(Object.entries(layout.edgeStyles??{}).filter(([key])=>validKeys.has(key)));
+  layout.autoEdges=(layout.autoEdges??[]).filter(key=>validKeys.has(key));
+  const others=Object.entries(layout.spots).filter(([other])=>other!==id).map(([,s])=>s.position);
+  let cx=null;
+  for(let col=1;col<=48;col++) {
+    const candidate=bx+col*2.1;
+    if(others.every(([ox])=>Math.abs(ox-candidate)>=1.15)) { cx=candidate; break; }
+  }
+  if(cx==null) cx=Math.max(bx,...others.map(([ox])=>ox))+2.1;
+  spot.position=[cx,by];
+  spot.manual=true;
+  return true;
+}
+function syncDetailStar() {
+  const rank=starRank(layout.spots[opened]);
+  const btn=$('detail-star');
+  btn.dataset.starLevel=String(rank);
+  btn.textContent=rank===2?'★ Core':rank===1?'✦ Marked':'☆ Star';
+  btn.title=rank===2?'Core star (★) · Click to remove':rank===1?'Marked (✦) · Click again for Core ★':'Pop out & mark as important (✦)';
+}
+function cycleStar(targets) {
+  if(!targets.length) return;
   const before = structuredClone(layout);
-  const targets=selectedTargets();
   const nextRank=targets.every(id=>starRank(layout.spots[id])===2)?0
     : targets.every(id=>starRank(layout.spots[id])>=1)?2:1;
+  let extracted=0;
   for(const id of targets) {
     if(!layout.spots[id]) continue;
     layout.spots[id].temp=nextRank>0;
     if(nextRank===2) layout.spots[id].starLevel=2;
     else delete layout.spots[id].starLevel;
+    if(nextRank>0&&extractFromStack(id)) extracted++;
   }
   const label=nextRank===2?'set as Core star (★)':nextRank===1?'marked (✦)':'unmarked';
   $('hint').textContent=targets.length>1
     ? `${targets.length} subtree nodes ${label}`
+    : extracted?`Popped out beside capsule & ${label}`
     : nextRank===2?'Core star set (★) · Click again to clear':nextRank===1?'Marked (✦) · Click again for Core ★':'Star removed';
   saveEdit(before);
+  if(opened) syncDetailStar();
+  if(extracted) {
+    selected=targets[0];
+    focusSpot(selected);
+    draw();
+  }
+}
+$('temp').onclick = () => {
+  if (!selected) return;
+  cycleStar(selectedTargets());
+};
+$('detail-star').onclick = () => {
+  if (!opened) return;
+  cycleStar([opened]);
 };
 $('hide').onclick = () => {
   if (!selected) return;
@@ -1620,9 +1769,10 @@ canvas.addEventListener('pointerdown', event => {
   if (id && linking != null) { choose(id); return; }
   const edge = !id && !linking && event.button === 0 && edgeHandle &&
     Math.hypot(x-edgeHandle.x,y-edgeHandle.y) <= 12 ? edgeHandle.key : null;
-  const movingIds=id ? (subtreeSelection.has(id)?[...subtreeSelection]:[id]) : [];
+  const cluster = id ? semanticGroups.get(id) : null;
+  const movingIds=cluster ? [...cluster.ids] : id ? (subtreeSelection.has(id)?[...subtreeSelection]:[id]) : [];
   gesture = {
-    pointer: event.pointerId, x, y, id, edge, moved: false, view: {...view},
+    pointer: event.pointerId, x, y, id, edge, cluster: Boolean(cluster), moved: false, view: {...view},
     positions:Object.fromEntries(movingIds.map(key=>[key,[...layout.spots[key].position]])), scale: scale(),
     before: id || edge ? structuredClone(layout) : null
   };
@@ -1650,7 +1800,7 @@ canvas.addEventListener('pointermove', event => {
     layout.edgeStyles[gesture.edge] = {...layout.edgeStyles[gesture.edge],
       bend:[base[0]+dx/gesture.scale,base[1]+dy/gesture.scale]};
   } else if (gesture.id) {
-    selected = gesture.id;
+    if (!gesture.cluster) selected = gesture.id;
     for(const [id,position] of Object.entries(gesture.positions)) {
       layout.spots[id].position=[position[0]+dx/gesture.scale,position[1]+dy/gesture.scale];
     }
@@ -1676,7 +1826,8 @@ function finishGesture(event, cancelled) {
     for(const id of Object.keys(ended.positions)) layout.spots[id].manual=true;
     saveEdit(ended.before);
   } else if (!cancelled && !ended.moved) {
-    choose(ended.id);
+    if (ended.cluster) openGroup(ended.id);
+    else choose(ended.id);
   }
 }
 canvas.addEventListener('pointerup', event => finishGesture(event, false));
@@ -1704,6 +1855,7 @@ function showDetail(id) {
   const answer=node.answer || 'Waiting for a response…';
   if($('question').textContent!==node.question) $('question').textContent=node.question;
   if($('answer').textContent!==answer) $('answer').textContent=answer;
+  syncDetailStar();
   if (!$('detail').open) {
     $('location-status').textContent = '';
     $('detail').querySelector('.dialog-body').scrollTop = 0;

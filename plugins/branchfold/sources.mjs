@@ -67,7 +67,7 @@ export function antigravitySource(show,root=join(homedir(),'.gemini')) {
           try {
             if(!lstatSync(dirname(logs)).isDirectory()||!lstatSync(logs).isDirectory()) continue;
             const info=lstatSync(path);
-            if(!info.isFile()||!info.size||info.size>32*1024*1024) continue;
+            if(!info.isFile()||!info.size||info.size>64*1024*1024) continue;
             const id=conversationId('antigravity:'+dir.name);
             if(index.has(id)) continue;
             index.set(id,imported('antigravity',path,show));

@@ -16,7 +16,7 @@ export function sanitizeLayout(layout) {
     if (spot.temp && spot.starLevel === 2) spots[id].starLevel = 2;
     if (validColor(spot.color)) spots[id].color = spot.color;
   }
-  if (Object.keys(spots).length > 1000 || layout.edges.length > 1000 ||
+  if (Object.keys(spots).length > 2000 || layout.edges.length > 2000 ||
       layout.edges.some(edge => !Array.isArray(edge) || edge.length !== 2 || !edge.every(id => Object.hasOwn(spots,id)))) {
     throw Error('Invalid connection.');
   }

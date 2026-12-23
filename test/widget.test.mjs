@@ -88,3 +88,22 @@ test('context curation pre-selects starred nodes, excludes deprecated detours, a
   assert.match(out.md,/## Branch 2 \(1 Q&A\)/);
   assert.ok(!out.md.includes('Wrong detour'));
 });
+test('popped-out nodes and new branches claim separate horizontal lanes to prevent overlapping vertical lines',()=>{
+  const popCode=script.slice(script.indexOf('function extractFromStack'),script.indexOf('function syncDetailStar'));
+  const layout={
+    spots:{a:{position:[0,0]},b:{position:[0,0]},c:{position:[0,0]},d:{position:[0,0]}},
+    edges:[['a','b'],['b','c'],['c','d']],
+    autoEdges:[],edgeStyles:{}
+  };
+  runInNewContext(popCode+'\nextractFromStack("b"); extractFromStack("c");',{layout,edgeKey:JSON.stringify.bind(JSON)});
+  assert.ok(Math.abs(layout.spots.b.position[0]-layout.spots.c.position[0])>=1.5);
+  assert.ok(Math.abs(layout.spots.b.position[0]-layout.spots.a.position[0])>=1.5);
+  assert.equal(layout.spots.b.position[1],0);
+  assert.equal(layout.spots.c.position[1],0);
+  const appendCode=script.slice(script.indexOf('function appendTurns'),script.indexOf('return next;',script.indexOf('function appendTurns'))+12)+'}';
+  const branched=runInNewContext(appendCode+"\nappendTurns(layout,['a','b','c','d'],['d'],{a:{answer:'ok'}})",{
+    layout:{nextIndex:3,spots:{a:{position:[0,0]},b:{position:[0,2.2]},c:{position:[1.8,0]}},branchAnchor:'a',edges:[['a','b']]},
+    selected:null,edgeKey:JSON.stringify.bind(JSON)
+  });
+  assert.ok(Math.abs(branched.spots.d.position[0]-1.8)>=1.15);
+});

@@ -5,10 +5,14 @@ export const conversationId=key=>createHash('sha256').update(key).digest('hex').
 
 export function initialChain(order) {
   const edges=order.slice(1).map((id,i)=>[order[i],id]);
+  const compact=order.length>12;
   return {
     nextIndex:order.length,autoChainVersion:1,seenIds:[...order],
     edges,autoEdges:edges.map(edge=>JSON.stringify(edge)),
-    spots:Object.fromEntries(order.map((id,i)=>[id,{position:[0,i*2.2],manual:false,hidden:false,temp:false}]))
+    spots:Object.fromEntries(order.map((id,i)=>[id,{
+      position:compact?[0,0]:[0,i*2.2],
+      manual:false,hidden:false,temp:false
+    }]))
   };
 }
 
@@ -17,7 +21,7 @@ export function fileSource(path,source,platform,parse,show) {
   let cache;
   function load() {
     const info=lstatSync(path);
-    if(!info.isFile()||info.size>32*1024*1024) throw Error('Invalid snapshot file.');
+    if(!info.isFile()||info.size>64*1024*1024) throw Error('Invalid snapshot file.');
     const stamp=info.mtimeMs+':'+info.ctimeMs+':'+info.size;
     if(cache?.stamp===stamp) return cache;
     const args=parse(readFileSync(path,'utf8').replace(/^\uFEFF/,''));

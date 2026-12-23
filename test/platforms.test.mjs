@@ -90,3 +90,22 @@ test('tools/list preserves Codex/ChatGPT metadata and declares Antigravity aux_p
   assert.equal(showTool._meta['openai/outputTemplate'],'ui://widget/branchfold-tree-v25.html');
   assert.deepEqual(showTool._meta['com.google.antigravity/ui'].entrypoints,[{type:'aux_pane',title:'Branchfold',hideFloatingComposer:true}]);
 });
+test('show_branchfold gracefully windows >2000 turns to latest 2000 and truncates oversized text',t=>{
+  const root=fixture(t);
+  const turns=Array.from({length:2005},(_,i)=>({
+    id:`t${i+1}`,
+    question:i===2004?'Q'.repeat(45000):`Question ${i+1}`,
+    answer:i===2004?'A'.repeat(105000):`Answer ${i+1}`
+  }));
+  const input=JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'show_branchfold',arguments:{conversationKey:'antigravity:mega',title:'Mega Chat',turns}}})+'\n';
+  const out=JSON.parse(execFileSync(process.execPath,[server],{encoding:'utf8',input,maxBuffer:16*1024*1024,env:{...process.env,BRANCHFOLD_DATA:root}}).trim()).result;
+  assert.ok(!out.isError);
+  const sc=out.structuredContent;
+  assert.equal(sc.data.order.length,2000);
+  assert.match(sc.label,/Latest 2,000 of 2005 Q&A/);
+  const last=sc.data.nodes[sc.data.order.at(-1)];
+  assert.equal(last.question.length,40000);
+  assert.ok(last.question.endsWith('[truncated]'));
+  assert.equal(last.answer.length,100000);
+  assert.ok(last.answer.endsWith('[truncated]'));
+});

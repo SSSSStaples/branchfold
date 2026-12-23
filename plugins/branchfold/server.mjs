@@ -27,7 +27,7 @@ const tools = [{
   inputSchema: {type:'object', properties:{
     conversationKey:{type:'string', minLength:1,maxLength:160},
     title:{type:'string',maxLength:160},
-    turns:{type:'array',maxItems:250,items:{type:'object',required:['question'],properties:{
+    turns:{type:'array',maxItems:2000,items:{type:'object',required:['question'],properties:{
       id:{type:'string',maxLength:160},question:{type:'string',maxLength:40000},answer:{type:'string',maxLength:100000}
     },additionalProperties:false}}
   },additionalProperties:false},
@@ -68,25 +68,33 @@ const sampleLayout = {
 const fail = message => ({isError:true,content:[{type:'text',text:message}]});
 const ret = (value,message) => ({structuredContent:value,content:[{type:'text',text:message}]});
 
+function clipText(value, limit) {
+  return value.length > limit ? value.slice(0, limit - 14) + '\n… [truncated]' : value;
+}
 function show(args={}) {
   const sample = args.turns === undefined;
-  if (!sample && (typeof args.conversationKey!=='string' || !args.conversationKey.trim() || args.conversationKey.length>180 || !Array.isArray(args.turns) || !args.turns.length || args.turns.length>250)) {
+  if (!sample && (typeof args.conversationKey!=='string' || !args.conversationKey.trim() || args.conversationKey.length>180 || !Array.isArray(args.turns) || !args.turns.length)) {
     return fail('Provide a conversation identifier and the real Q&A to display.');
   }
   const platform=!sample && platforms.get(args.conversationKey.trim().split(':',1)[0]);
   const snapshot=Boolean(platform && args.conversationKey.includes(':'));
   const chat = sample ? 'sample' : hash(args.conversationKey.trim());
-  const rows = sample ? example : args.turns;
+  const totalTurns = sample ? example.length : args.turns.length;
+  const trimmed = !sample && totalTurns > 2000;
+  const offset = trimmed ? totalTurns - 2000 : 0;
+  const rows = sample ? example : trimmed ? args.turns.slice(-2000) : args.turns;
   const nodes = {};
   const order = [];
   for (const [index,row] of rows.entries()) {
-    if (typeof row?.question !== 'string' || !row.question.trim() || row.question.length > 40000 ||
-        (row.answer !== undefined && (typeof row.answer !== 'string' || row.answer.length > 100000))) return fail('Invalid Q&A format.');
+    if (typeof row?.question !== 'string' || !row.question.trim() ||
+        (row.answer !== undefined && typeof row.answer !== 'string')) return fail('Invalid Q&A format.');
     if (!sample && row.id!==undefined && (typeof row.id!=='string'||!row.id.trim()||row.id.length>160)) return fail('Invalid turn ID.');
-    const id = sample ? row.id : hash(row.id || (snapshot ? String(index)+':'+row.question.trim() : row.question.trim()));
+    const question = clipText(row.question, 40000);
+    const answer = clipText(row.answer ?? '', 100000);
+    const id = sample ? row.id : hash(row.id || (snapshot ? String(offset+index)+':'+question.trim() : question.trim()));
     if (snapshot && Object.hasOwn(nodes,id)) return fail('Duplicate turn ID.');
     if (!Object.hasOwn(nodes,id)) order.push(id);
-    nodes[id] = {id,keys:[],question:row.question,answer:row.answer ?? ''};
+    nodes[id] = {id,keys:[],question,answer};
   }
   let layout = sample ? sampleLayout : null;
   let layoutRecovered = false;
@@ -97,8 +105,9 @@ function show(args={}) {
   } catch(error) {return fail(error.message);}
   opened.add(chat);
   if(snapshot&&!layout) layout=initialChain(order);
+  const baseLabel = sample ? 'Sample' : snapshot ? platform+' snapshot' : 'Manual input';
   return ret({
-    chat,layout,layoutRecovered,snapshot,label:sample ? 'Sample' : snapshot ? platform+' snapshot' : 'Manual input',
+    chat,layout,layoutRecovered,snapshot,label:trimmed ? `${baseLabel} · Latest 2,000 of ${totalTurns} Q&A` : baseLabel,
     data:{title:sample ? 'Conversation tree sample' : String(args.title || 'Conversation tree').slice(0,160),order,nodes}
   },sample ? 'Branchfold sample prepared. The picker lists enabled local sources. Cloud chats do not sync. Panel visibility is unconfirmed.' : 'Branchfold prepared the supplied Q&A. Panel visibility is unconfirmed.');
 }
