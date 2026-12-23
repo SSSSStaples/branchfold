@@ -1,4 +1,4 @@
-import {appendFileSync, readFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {configuredSources} from './sources.mjs';
 import {platforms} from './adapters.mjs';
 import {loadLayout, saveLayout} from './layout-store.mjs';
@@ -11,23 +11,13 @@ const mimeType = 'text/html;profile=mcp-app';
 const widgetUrl = new URL('./widget.html', import.meta.url);
 const ui = {prefersBorder: true};
 const resource = {uri, name: 'Branchfold conversation tree', mimeType, _meta: {ui}};
-const antigravityMode = process.argv.includes('--antigravity');
-const appMeta = antigravityMode ? {
+const appMeta = {
   ui: {resourceUri: uri},
   'openai/outputTemplate': uri,
   'com.google.antigravity/ui': {
     entrypoints: [{type: 'aux_pane', title: 'Branchfold', hideFloatingComposer: true}]
   }
-} : {ui: {resourceUri: uri}, 'openai/outputTemplate': uri};
-const debugLog = process.env.BRANCHFOLD_DEBUG_LOG?.trim();
-function trace(method, params, status) {
-  if (!debugLog) return;
-  const detail = method === 'tools/call' ? String(params?.name || '')
-    : method === 'resources/read' ? String(params?.uri || '') : '';
-  try {
-    appendFileSync(debugLog, `${new Date().toISOString()} ${String(method || 'unknown')}${detail ? ' ' + detail : ''} ${status}\n`);
-  } catch { /* Never interrupt MCP responses if debug logging fails. */ }
-}
+};
 const readOnly = {readOnlyHint: true, destructiveHint: false, openWorldHint: false};
 const tools = [{
   name: 'show_branchfold',
@@ -76,15 +66,14 @@ const fail = message => ({isError:true,content:[{type:'text',text:message}]});
 const ret = (value,message) => ({structuredContent:value,content:[{type:'text',text:message}]});
 
 function show(args={}) {
-  const input = args && typeof args === 'object' ? args : {};
-  const sample = input.turns == null && input.conversationKey == null;
-  if (!sample && (typeof input.conversationKey!=='string' || !input.conversationKey.trim() || input.conversationKey.length>180 || !Array.isArray(input.turns) || !input.turns.length || input.turns.length>250)) {
+  const sample = args.turns === undefined;
+  if (!sample && (typeof args.conversationKey!=='string' || !args.conversationKey.trim() || args.conversationKey.length>180 || !Array.isArray(args.turns) || !args.turns.length || args.turns.length>250)) {
     return fail('Provide a conversation identifier and the real Q&A to display.');
   }
-  const platform=!sample && platforms.get(input.conversationKey.trim().split(':',1)[0]);
-  const snapshot=Boolean(platform && input.conversationKey.includes(':'));
-  const chat = sample ? 'sample' : hash(input.conversationKey.trim());
-  const rows = sample ? example : input.turns;
+  const platform=!sample && platforms.get(args.conversationKey.trim().split(':',1)[0]);
+  const snapshot=Boolean(platform && args.conversationKey.includes(':'));
+  const chat = sample ? 'sample' : hash(args.conversationKey.trim());
+  const rows = sample ? example : args.turns;
   const nodes = {};
   const order = [];
   for (const [index,row] of rows.entries()) {
@@ -107,12 +96,11 @@ function show(args={}) {
   if(snapshot&&!layout) layout=initialChain(order);
   return ret({
     chat,layout,layoutRecovered,snapshot,label:sample ? 'Sample' : snapshot ? platform+' snapshot' : 'Manual input',
-    data:{title:sample ? 'Conversation tree sample' : String(input.title || 'Conversation tree').slice(0,160),order,nodes}
+    data:{title:sample ? 'Conversation tree sample' : String(args.title || 'Conversation tree').slice(0,160),order,nodes}
   },sample ? 'Branchfold sample prepared. The picker lists enabled local sources. Cloud chats do not sync. Panel visibility is unconfirmed.' : 'Branchfold prepared the supplied Q&A. Panel visibility is unconfirmed.');
 }
 
-function save(args={}) {
-  const {chat,layout} = args && typeof args === 'object' ? args : {};
+function save({chat,layout}={}) {
   if (!opened.has(chat)) return fail('Open this conversation before saving its layout.');
   try {
     const saved=saveLayout(dataDirectory,chat,layout);
@@ -130,8 +118,8 @@ function handle({method,params}) {
     case 'ping':return {};
     case 'tools/list':return {tools};
     case 'tools/call':
-      if (params?.name==='show_branchfold' || params?.name==='show_atlas_tree') return show(params.arguments ?? {});
-      if (params?.name==='save_branchfold_layout' || params?.name==='save_atlas_layout') return save(params.arguments ?? {});
+      if (params?.name==='show_branchfold' || params?.name==='show_atlas_tree') return show(params.arguments);
+      if (params?.name==='save_branchfold_layout' || params?.name==='save_atlas_layout') return save(params.arguments);
       if (params?.name==='list_branchfold_sessions' || params?.name==='list_atlas_sessions') {
         try {return ret({sessions:sessions.list(),unavailable:sessions.unavailable},'Local conversations loaded.');}
         catch {return fail('Cannot list conversations. Check selected files and duplicate keys.');}
@@ -179,24 +167,11 @@ if(process.argv.includes('--local')) {
 } else for await (const line of createInterface({input:process.stdin,crlfDelay:Infinity})) {
   let request;
   try {request=JSON.parse(line);} catch {continue;}
-  if (!request) continue;
-  if (!Object.hasOwn(request,'id')) {
-    trace(request.method,request.params,'notify');
-    continue;
-  }
+  if (!request || !Object.hasOwn(request,'id')) continue;
   let response;
   try {
     const result=handle(request);
-    if (result===undefined) {
-      trace(request.method,request.params,'unhandled');
-      response={error:{code:-32601,message:'Unknown method or resource'}};
-    } else {
-      trace(request.method,request.params,result?.isError ? 'tool_error' : 'ok');
-      response={result};
-    }
-  } catch {
-    trace(request.method,request.params,'exception');
-    response={error:{code:-32603,message:'Branchfold local operation failed'}};
-  }
+    response=result===undefined ? {error:{code:-32601,message:'Unknown method or resource'}} : {result};
+  } catch {response={error:{code:-32603,message:'Branchfold local operation failed'}};}
   process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:request.id,...response})+'\n');
 }

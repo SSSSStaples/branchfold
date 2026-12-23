@@ -55,7 +55,7 @@ body[data-theme=sage] #theme-dot{background:#cdddc9}
 #map{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:grab}
 #map:active{cursor:grabbing}
 #grouping{font-size:11px;padding:0 8px}
-#grouping[aria-pressed=true]{background:#e0eeff;color:#095ebd}
+#grouping[aria-pressed=true],#search-toggle[aria-pressed=true]{background:#e0eeff;color:#095ebd}
 #clusters button{position:absolute;height:24px;padding:0 8px;background:white;box-shadow:0 1px 6px #0002;border:1px solid #0002;font-size:11px;font-weight:650;white-space:nowrap}
 #clusters button:hover,#clusters [aria-expanded=true]{background:#edf5ff;border-color:#0071e3}
 #clusters span,.group-unread{color:#0066ce;font-weight:650}
@@ -66,10 +66,10 @@ body[data-theme=sage] #theme-dot{background:#cdddc9}
 #group-items span{min-width:24px;font-variant-numeric:tabular-nums}
 #map.edge-hover{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='11' fill='white' stroke='%23e5484d' stroke-width='2'/%3E%3Cpath d='M9 9l10 10M19 9 9 19' stroke='%23e5484d' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E") 14 14,crosshair}
 body[data-theme=cream]{background:#eadfce}
-body[data-theme=cream] header,body[data-theme=cream] .controls,body[data-theme=cream] .toolbar{background:#f6efe5ee}
+body[data-theme=cream] header,body[data-theme=cream] .controls,body[data-theme=cream] .toolbar,body[data-theme=cream] .search-bar{background:#f6efe5ee}
 body[data-theme=cream] #sky{background:radial-gradient(circle at 50% 42%,#faf4ea 0,#f4ebdd 48%,#e7dac6 100%)}
 body[data-theme=sage]{background:#dce7da}
-body[data-theme=sage] header,body[data-theme=sage] .controls,body[data-theme=sage] .toolbar{background:#eef5ecee}
+body[data-theme=sage] header,body[data-theme=sage] .controls,body[data-theme=sage] .toolbar,body[data-theme=sage] .search-bar{background:#eef5ecee}
 body[data-theme=sage] #sky{background:radial-gradient(circle at 50% 42%,#f4f8f1 0,#eaf2e7 48%,#d7e4d4 100%)}
 #caption,#empty{position:absolute;pointer-events:none}
 #caption{max-width:calc(100% - 40px);left:50%;bottom:94px;transform:translateX(-50%);padding:7px 11px;border:1px solid #0000000a;border-radius:999px;color:#3a3a3c;background:#ffffffe8;box-shadow:0 5px 18px #00000010;backdrop-filter:blur(14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -79,6 +79,17 @@ body[data-theme=sage] #sky{background:radial-gradient(circle at 50% 42%,#f4f8f1 
 #zoom-info{align-self:center;padding:0 6px;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:help;color:var(--muted)}
 .toolbar button{background:transparent}
 .toolbar button:hover:enabled{background:#e8e8ed}
+.search-bar{position:absolute;z-index:10;top:58px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;width:min(calc(100% - 24px),360px);padding:4px 4px 4px 10px;border:1px solid #00000018;border-radius:13px;background:#fffffff5;box-shadow:0 8px 28px #00000020;backdrop-filter:saturate(180%) blur(18px)}
+.search-bar:focus-within{border-color:#0071e366;box-shadow:0 8px 28px #00000020,0 0 0 3px #0071e326}
+.search-icon{flex:0 0 auto;width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#search-input{flex:1;min-width:0;height:28px;border:0;background:transparent;padding:0 4px;font:inherit;font-size:12.5px;color:inherit;outline:none}
+#search-input::placeholder{color:var(--muted)}
+#search-input::-webkit-search-cancel-button{display:none}
+#search-count{padding:0 4px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#search-count[data-empty=true]{color:var(--danger)}
+.search-bar .icon-button{width:26px;height:26px;border-radius:9px;background:transparent}
+.search-bar .icon-button:hover:enabled{background:#e8e8ed}
+.search-bar .icon-button svg{width:14px;height:14px}
 .controls{position:absolute;z-index:10;left:50%;bottom:14px;transform:translateX(-50%);display:flex!important;visibility:visible;opacity:1;align-items:center;gap:7px;width:min(calc(100% - 24px),780px);padding:7px;border:1px solid #00000018;border-radius:15px;background:#fffffff5;box-shadow:0 10px 34px #00000024;backdrop-filter:saturate(180%) blur(20px)}
 .controls>.select-shell{min-width:130px;flex:1}
 .controls .views{display:flex;align-items:center;gap:3px}
@@ -100,7 +111,7 @@ dialog::backdrop{background:#0005;backdrop-filter:blur(4px)}
 .dialog-bar form{margin:0}
 .dialog-close{border-radius:50%;background:#e8e8ed}
 .dialog-body{padding:2px 26px 26px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b8b8bd transparent}
-.dialog-body::-webkit-scrollbar{width:9px}.dialog-body::-webkit-scrollbar-track{background:transparent}.dialog-body::-webkit-scrollbar-thumb{background:#b8b8bd;border:3px solid transparent;border-radius:999px;background-clip:padding-box}
+.dialog-body::-webkit-scrollbar,.context-list::-webkit-scrollbar{width:9px}.dialog-body::-webkit-scrollbar-track,.context-list::-webkit-scrollbar-track{background:transparent}.dialog-body::-webkit-scrollbar-thumb,.context-list::-webkit-scrollbar-thumb{background:#b8b8bd;border:3px solid transparent;border-radius:999px;background-clip:padding-box}
 dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anywhere}
 #answer{white-space:pre-wrap;overflow-wrap:anywhere}
 #locate{color:#fff;background:var(--accent)}
@@ -108,6 +119,32 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
 .copy-menu[hidden]{display:none}
 .copy-menu button{justify-content:flex-start;width:100%;padding:8px 11px;border-radius:8px;background:transparent;text-align:left}
 .copy-menu button:hover{background:#0000000b}
+#context-dialog{width:min(92vw,580px);height:min(82vh,680px)}
+.context-head{padding:0 24px 12px;border-bottom:1px solid #00000010}
+.context-head h2{margin:0;font-size:18px}
+.context-sub{margin:4px 0 10px;color:var(--muted);font-size:12px}
+.context-presets{display:flex;flex-wrap:wrap;gap:6px}
+.context-presets button{height:27px;padding:0 10px;border-radius:999px;font-size:11.5px;background:#ebebf0}
+.context-presets button:hover:enabled{background:#dedee4}
+.context-presets button[aria-pressed=true]{color:#095ebd;background:#e0eeff;font-weight:600}
+.context-list{min-height:0;padding:12px 20px 16px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b8b8bd transparent;display:flex;flex-direction:column;gap:10px}
+.context-branch{flex:0 0 auto;border:1px solid #00000012;border-radius:14px;background:#ffffffb8}
+.context-branch-head{display:flex;align-items:center;gap:9px;padding:9px 12px;background:#f5f5f8;border-bottom:1px solid #0000000a;border-radius:13px 13px 0 0;font-size:12.5px;font-weight:600;cursor:pointer}
+.context-item:last-child{border-radius:0 0 13px 13px}
+.context-branch-meta{margin-left:auto;color:var(--muted);font-size:11px;font-weight:500;white-space:nowrap}
+.context-branch-star{color:#b97900;font-weight:650}
+.context-item{display:flex;align-items:flex-start;gap:9px;padding:8px 12px 8px 24px;font-size:12.5px;line-height:1.4;cursor:pointer;border-top:1px solid #00000006}
+.context-item:first-of-type{border-top:0}
+.context-item:hover{background:#0071e30a}
+.context-item input,.context-branch-head input{margin:2px 0 0;accent-color:var(--accent);cursor:pointer;flex:0 0 auto}
+.context-num{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;min-width:24px}
+.context-star{color:#d48806;margin-right:3px}
+.context-q{flex:1;min-width:0;overflow-wrap:anywhere}
+.context-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 20px;border-top:1px solid #00000010;background:#fffffff5}
+#context-summary{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+#context-copy{color:#fff;background:var(--accent);padding:0 15px;font-weight:600}
+#context-copy:hover:enabled{background:#0077ed}
+#context-dialog .dialog-frame{grid-template-rows:auto auto minmax(0,1fr) auto}
 @media(prefers-reduced-motion:no-preference){button{transition:background-color 140ms ease,transform 100ms ease}}
 @media(max-width:720px){
   header{grid-template-columns:minmax(0,1fr);gap:9px;padding:11px 12px}
@@ -120,6 +157,7 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
   .controls .views{order:3;flex:1;justify-content:center}
   .palette{border-left:0}
   .toolbar{top:10px}
+  .search-bar{top:54px}
   #caption{bottom:124px}
 }
 </style>
@@ -150,6 +188,7 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
   <div class="toolbar" aria-label="Canvas controls">
     <button id="arrange" type="button" hidden aria-label="Arrange layout"></button>
     <div class="views">
+      <button id="search-toggle" class="icon-button" type="button" aria-label="Search Q&A" title="Search Q&A (Ctrl/Cmd + F)" aria-pressed="false" aria-expanded="false" aria-controls="search-bar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
       <span id="zoom-info" tabindex="0" title="Nearby runs of 3+ nodes group automatically. Click ×N to browse the group. Blue counts show unread questions.">100%</span>
       <button id="grouping" type="button" aria-pressed="true" title="Toggle automatic grouping for this conversation">Auto</button>
       <button id="fit" class="icon-button" type="button" aria-label="Fit all" title="Fit all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4"/><circle cx="12" cy="12" r="2.5"/></svg></button>
@@ -157,7 +196,16 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
       <button id="theme" class="icon-button" type="button" aria-label="Change background" title="Change background"><span id="theme-dot" aria-hidden="true"></span></button>
       <button id="hide" class="icon-button" type="button" aria-label="Deprecate node" title="Deprecate node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 21 21M10.6 10.7a2 2 0 0 0 2.7 2.7M9.9 4.2A10.8 10.8 0 0 1 12 4c5.5 0 9 5 9 5a15 15 0 0 1-2.1 2.6M6.2 6.2C4.1 7.5 3 9 3 9s3.5 5 9 5c.7 0 1.4-.1 2-.2"/></svg></button>
       <button id="undo" class="icon-button" type="button" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-4 4 4 4"/><path d="M5 11h8a6 6 0 0 1 6 6"/></svg></button>
+      <button id="context-open" class="icon-button" type="button" aria-label="Curate and copy key context" title="Curate & copy key branches as AI context" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2.5"/><path d="M9.5 9h5M9.5 13h5M9.5 17h3"/></svg></button>
     </div>
+  </div>
+  <div id="search-bar" class="search-bar" role="search" aria-label="Search conversation" hidden>
+    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <input id="search-input" type="search" placeholder="Search Q&A…" autocomplete="off" spellcheck="false" aria-label="Search Q&A keywords">
+    <span id="search-count" aria-live="polite"></span>
+    <button id="search-prev" class="icon-button" type="button" aria-label="Previous match" title="Previous match (Shift + Enter)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
+    <button id="search-next" class="icon-button" type="button" aria-label="Next match" title="Next match (Enter)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button id="search-close" class="icon-button" type="button" aria-label="Close search" title="Close search (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
   </div>
   <div class="controls" aria-label="Node controls">
     <select id="pick" aria-label="Select Q&A"></select>
@@ -195,6 +243,26 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
     </div>
   </div>
 </dialog>
+<dialog id="context-dialog" aria-labelledby="context-heading">
+  <div class="dialog-frame">
+    <div class="dialog-bar"><form method="dialog"><button class="dialog-close icon-button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form></div>
+    <div class="context-head">
+      <h2 id="context-heading">Curate Core Context</h2>
+      <p class="context-sub">Pre-selected from ★ starred nodes. Adjust chains or individual Q&A before copying for AI.</p>
+      <div class="context-presets">
+        <button id="ctx-preset-star" type="button">★ Starred only</button>
+        <button id="ctx-preset-subtree" type="button" hidden>Selected subtree</button>
+        <button id="ctx-preset-all" type="button">All active</button>
+        <button id="ctx-preset-clear" type="button">Clear</button>
+      </div>
+    </div>
+    <div id="context-list" class="context-list"></div>
+    <div class="context-foot">
+      <span id="context-summary" role="status">0 Q&A selected</span>
+      <button id="context-copy" type="button" disabled>Copy Context Markdown</button>
+    </div>
+  </div>
+</dialog>
 <!-- atlas-bootstrap -->
 <script>
 (() => {
@@ -203,7 +271,9 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
   const initial = new Map();
   let serial = 0;
   let current;
+  let samplePayload;
   let picked = '';
+  let autoPicked = false;
   let knownRevision;
   let inFlight = false;
   const sessionSelect = document.getElementById('local-session');
@@ -218,12 +288,27 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
     return true;
   }
   try {
-    applyResult(JSON.parse(document.getElementById('atlas-bootstrap')?.textContent ?? 'null'));
+    samplePayload = JSON.parse(document.getElementById('atlas-bootstrap')?.textContent ?? 'null');
+    applyResult(samplePayload);
   } catch { /* The tool result may arrive through the host instead. */ }
-  const applyCompatibilityResult = () => applyResult(window.openai?.toolOutput);
+  const applyCompatibilityResult = () => {
+    const out = window.openai?.toolOutput;
+    const payload = out?.structuredContent ?? out;
+    if (payload?.chat && payload.chat !== 'sample') {
+      autoPicked = true;
+      picked = '';
+    }
+    applyResult(out);
+  };
   applyCompatibilityResult();
   window.addEventListener('openai:set_globals', event => {
-    applyResult(event.detail?.globals?.toolOutput);
+    const out = event.detail?.globals?.toolOutput;
+    const payload = out?.structuredContent ?? out;
+    if (payload?.chat && payload.chat !== 'sample') {
+      autoPicked = true;
+      picked = '';
+    }
+    applyResult(out);
   });
   let bridged = false;
   let parentOrigin = '*';
@@ -254,6 +339,12 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
       resolve(message);
     }
     if (message.method === 'ui/notifications/tool-result') {
+      const payload = message.params?.structuredContent ?? message.params;
+      if (payload?.chat && payload.chat !== 'sample') {
+        autoPicked = true;
+        picked = '';
+        sessionSelect.value = '';
+      }
       applyResult(message.params);
     }
   });
@@ -301,23 +392,31 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
     refreshButton.disabled = true;
     if (manual) syncStatus.textContent = 'Refreshing…';
     try {
-      if (!target || reloadList) {
+      if (!target || target === 'sample' || reloadList) {
         const {sessions,unavailable=[]} = await appCall('list_branchfold_sessions',{});
-        sessionSelect.replaceChildren(new Option('Select a local conversation',''),...sessions.map(entry => {
-          const when = new Date(entry.mtime).toLocaleString([], {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-          return new Option([entry.platform,when,entry.project,entry.first].filter(Boolean).join(' · '),entry.id);
-        }));
-        if(target && !sessions.some(entry=>entry.id===target)) sessionSelect.add(new Option('Current conversation',target));
+        const options = [
+          new Option('Select a local conversation',''),
+          ...sessions.map(entry => {
+            const when = new Date(entry.mtime).toLocaleString([], {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+            return new Option([entry.platform,when,entry.project,entry.first].filter(Boolean).join(' · '),entry.id);
+          })
+        ];
+        if (samplePayload?.chat === 'sample') options.push(new Option('Sample guide','sample'));
+        sessionSelect.replaceChildren(...options);
+        if(target && target !== 'sample' && !sessions.some(entry=>entry.id===target)) sessionSelect.add(new Option('Current conversation',target));
         sessionSelect.value = target;
-        if(!target&&!unavailable.length&&sessions.length===1&&sessions[0].snapshot) {
-          sessionSelect.value=sessions[0].id;
+        if(!target&&!autoPicked&&(!current||current.chat==='sample')&&sessions.length) {
+          autoPicked = true;
+          sessionSelect.value = sessions[0].id;
           sessionSelect.onchange();
           return;
         }
-        syncStatus.textContent = unavailable.length ? 'Check local sources · '+unavailable.join(', ') : sessions.length ? 'Select the local conversation that matches this chat.'
+        syncStatus.textContent = unavailable.length ? 'Check local sources · '+unavailable.join(', ')
+          : target === 'sample' ? 'Viewing sample guide · Select any local conversation above.'
+          : sessions.length ? 'Select the local conversation that matches this chat.'
           : 'No local sessions found. Cloud-only conversations are not listed.';
       }
-      if (target && target === picked) {
+      if (target && target !== 'sample' && target === picked) {
         const payload = await appCall('read_branchfold_session',{id:target,since:manual ? undefined : knownRevision});
         if (picked !== target) return;
         knownRevision = payload.revision;
@@ -338,8 +437,17 @@ dialog h2{margin-top:2px;font-size:19px;letter-spacing:-.02em;overflow-wrap:anyw
   }
   refreshButton.onclick = () => bridged ? refresh(true,true) : connect();
   sessionSelect.onchange = () => {
+    autoPicked = true;
     picked = sessionSelect.value;
     knownRevision = undefined;
+    if (picked === 'sample' && samplePayload) {
+      picked = '';
+      applyResult(samplePayload);
+      picked = 'sample';
+      sessionSelect.value = 'sample';
+      syncStatus.textContent = 'Viewing sample guide · Select any local conversation above.';
+      return;
+    }
     current = undefined;
     for (const notify of listeners) notify({'atlas:chat:reset': {}});
     if (picked) void refresh(true);
@@ -745,6 +853,15 @@ function toScreen([x, y]) {
 }
 function fit() {
   const ids = visibleIds();
+  if (search.open && search.query) {
+    const currentId = search.matches[search.index];
+    search.matches = findSearchMatches(data?.order, data?.nodes, layout?.spots, search.query);
+    search.matchSet = new Set(search.matches);
+    const kept = currentId ? search.matches.indexOf(currentId) : -1;
+    search.index = kept >= 0 ? kept : (search.matches.length ? 0 : -1);
+    syncSearchUI();
+  }
+  const filtering = Boolean(search.open && search.query);
   if (!ids.length) return;
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const id of ids) {
@@ -804,6 +921,23 @@ function traceSpot(x, y, radius, starred) {
 
 const badges=new Map();
 let expandedGroup=null;
+const search={open:false,query:'',matches:[],matchSet:new Set(),index:-1};
+function findSearchMatches(order,nodes,spots,rawQuery) {
+  const q=String(rawQuery??'').trim().toLowerCase();
+  if(!q||!Array.isArray(order)||!nodes||!spots) return [];
+  const terms=q.split(/\s+/).filter(Boolean);
+  if(!terms.length) return [];
+  const activeHits=[],hiddenHits=[];
+  for(let i=order.length-1;i>=0;i--) {
+    const id=order[i];
+    if(!Object.hasOwn(spots,id)||!nodes[id]) continue;
+    const haystack=(nodes[id].question+'\n'+(nodes[id].answer??'')).toLowerCase();
+    if(terms.every(term=>haystack.includes(term))) {
+      (spots[id]?.hidden?hiddenHits:activeHits).push(id);
+    }
+  }
+  return [...activeHits,...hiddenHits];
+}
 function closeGroup(restore=false) {
   const badge=badges.get(expandedGroup);
   badge?.setAttribute('aria-expanded','false');
@@ -876,7 +1010,7 @@ function renderGroups(groups,width,height) {
   }
   if(!groups.size) return;
   const bounds=dimension();
-  const placed=[...document.querySelectorAll('.toolbar,.controls')].map(element=>{
+  const placed=[...document.querySelectorAll('.toolbar,.controls,.search-bar:not([hidden])')].map(element=>{
     const box=element.getBoundingClientRect();
     return {left:box.left-bounds.left,right:box.right-bounds.left,top:box.top-bounds.top,bottom:box.bottom-bounds.top};
   });
@@ -939,6 +1073,7 @@ function semanticClusters(ids, unread, width, height) {
     parentCount.set(to,(parentCount.get(to)??0)+1);
   }
   const protectedNode=id=>id===selected||id===linking||gesture?.id===id||
+    (typeof search!=='undefined'&&search.matchSet.has(id))||
     layout.spots[id]?.hidden||layout.spots[id]?.temp||layout.branchAnchor===id||subtreeSelection.has(id)||
     (children.get(id)?.length??0)!==1||(parentCount.get(id)??0)!==1;
   // Traverse from chain heads even if links run against the Q&A time order.
@@ -993,6 +1128,15 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
   const ids = visibleIds();
+  if (search.open && search.query) {
+    const currentId = search.matches[search.index];
+    search.matches = findSearchMatches(data?.order, data?.nodes, layout?.spots, search.query);
+    search.matchSet = new Set(search.matches);
+    const kept = currentId ? search.matches.indexOf(currentId) : -1;
+    search.index = kept >= 0 ? kept : (search.matches.length ? 0 : -1);
+    syncSearchUI();
+  }
+  const filtering = Boolean(search.open && search.query);
   const unread = new Set(unreadIds());
   const subtreeColor=subtreeRoot ? pointColor(layout.spots[subtreeRoot]) : null;
   screen = new Map(ids.map(id => [id, toScreen(layout.spots[id].position)]));
@@ -1005,28 +1149,35 @@ function draw() {
   edgePaths = [];
   if (ids.length) {
     const {y} = toScreen([0, -0.62]);
+    ctx.globalAlpha = filtering ? 0.22 : 1;
     ctx.strokeStyle = '#b7bbc1'; ctx.lineWidth = 1.15;
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
     const children = new Set(layout.edges.filter(([from, to]) => screen.has(from) && screen.has(to)).map(([, to]) => to));
     for (const [id, point] of screen) {
       if (children.has(id)) continue;
+      ctx.globalAlpha = !filtering || search.matchSet.has(id) ? 1 : 0.18;
       if(layout.spots[id].hidden) ctx.setLineDash([4,4]);
       ctx.strokeStyle=subtreeSelection.has(id)?subtreeColor:'#b7bbc1';
       ctx.lineWidth=subtreeSelection.has(id)?3.1:1.15;
       ctx.beginPath(); ctx.moveTo(point.x, y); ctx.lineTo(point.x, point.y); ctx.stroke();
       ctx.setLineDash([]);
     }
+    ctx.globalAlpha = 1;
   }
   for (const [from, to] of layout.edges) {
     const a = screen.get(from), b = screen.get(to);
     if (!a || !b) continue;
+    ctx.globalAlpha = !filtering || (search.matchSet.has(from) && search.matchSet.has(to)) ? 1
+      : (search.matchSet.has(from) || search.matchSet.has(to) ? 0.34 : 0.16);
     const key = edgeKey(from, to);
     const style = layout.edgeStyles?.[key];
     const active = from === selected || to === selected || hoveredEdge?.key === key;
     const muted = layout.spots[from]?.hidden || layout.spots[to]?.hidden;
     const inSubtree=subtreeSelection.has(from)&&subtreeSelection.has(to);
-    ctx.strokeStyle = inSubtree ? subtreeColor : muted ? '#bec1c5' : style?.color ?? (active ? '#68778a' : '#98a0aa');
-    ctx.lineWidth = inSubtree ? 3.1 : muted ? 1.05 : active ? 1.9 : 1.35;
+    const starredLink=!muted&&Boolean(layout.spots[from]?.temp&&layout.spots[to]?.temp);
+    const starredColor=starredLink?(style?.color??pointColor(layout.spots[from])):null;
+    ctx.strokeStyle = inSubtree ? subtreeColor : muted ? '#bec1c5' : starredLink ? starredColor : style?.color ?? (active ? '#68778a' : '#98a0aa');
+    ctx.lineWidth = inSubtree ? 3.1 : muted ? 1.05 : starredLink ? (active ? 3.1 : 2.8) : active ? 1.9 : 1.35;
     const bend = style?.bend?.map(value => value * scale());
     const {control, handle} = curve(a, b, bend);
     if(!muted&&semantic.representatives.has(from)&&semantic.representatives.has(to)) edgePaths.push({key, from, to, a, b, control});
@@ -1036,6 +1187,7 @@ function draw() {
     ctx.stroke();
     ctx.setLineDash([]);
     if (hoveredEdge?.key === key) {
+      ctx.globalAlpha = 1;
       const p = hoveredEdge;
       ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
       ctx.fillStyle = '#fff'; ctx.fill();
@@ -1043,9 +1195,12 @@ function draw() {
       ctx.beginPath(); ctx.moveTo(p.x-4,p.y-4); ctx.lineTo(p.x+4,p.y+4); ctx.moveTo(p.x+4,p.y-4); ctx.lineTo(p.x-4,p.y+4); ctx.stroke();
     }
   }
+  ctx.globalAlpha = 1;
   for (const [id, p] of screen) {
     if(!semantic.representatives.has(id)) continue;
     if (p.x < -25 || p.x > width + 25 || p.y < -25 || p.y > height + 25) continue;
+    const matched = filtering && search.matchSet.has(id);
+    ctx.globalAlpha = !filtering || matched ? 1 : 0.18;
     const temp = layout.spots[id].temp;
     const locked = id === selected;
     const inSubtree=subtreeSelection.has(id);
@@ -1066,6 +1221,11 @@ function draw() {
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke();
       traceSpot(p.x, p.y, temp ? radius * 1.8 : radius + 5, temp);
       ctx.strokeStyle = inSubtree ? subtreeColor : color; ctx.lineWidth = locked ? 2.8 : inSubtree ? 2.1 : 1.5; ctx.stroke();
+    } else if (matched) {
+      traceSpot(p.x, p.y, temp ? radius * 1.72 : radius + 4.2, temp);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+      traceSpot(p.x, p.y, temp ? radius * 1.72 : radius + 4.2, temp);
+      ctx.strokeStyle = color; ctx.lineWidth = 1.65; ctx.stroke();
     }
     if (unread.has(id)&&!semantic.groups.has(id)) {
       const badgeRadius=3.6, offset=temp ? radius*1.05 : radius*.78;
@@ -1083,6 +1243,7 @@ function draw() {
       ctx.fillStyle=color; ctx.fill();
     }
   }
+  ctx.globalAlpha = 1;
   $('empty').hidden = ids.length > 0;
   $('empty').textContent = 'Waiting for synced Q&A';
   const caption = data?.nodes[hovered ?? selected];
@@ -1097,6 +1258,10 @@ function draw() {
   $('pick')._syncMenu?.();
   $('pick').disabled = !ids.length;
   $('fit').disabled = $('arrange').disabled = !ids.length;
+  $('context-open').disabled = !ids.length;
+  $('search-toggle').disabled = !ids.length && !search.open;
+  $('search-toggle').setAttribute('aria-pressed', String(search.open));
+  $('search-toggle').setAttribute('aria-expanded', String(search.open));
   for (const id of ['detail-button', 'branch-anchor', 'subtree-select', 'temp', 'hide']) $(id).disabled = !selected;
   $('branch-anchor').disabled=!selected||!!layout.spots[selected]?.hidden;
   $('link').title=layout.spots[selected]?.hidden?'Link gray nodes':'Connect nodes (or Ctrl + click)';
@@ -1187,12 +1352,102 @@ $('subtree-select').onclick=()=>{
   $('hint').textContent=subtreeRoot ? `${subtreeSelection.size} nodes selected · Drag any selected node to move the subtree` : 'Subtree selection cleared';
   draw();
 };
+function syncSearchUI() {
+  const total=search.matches.length, hasQuery=Boolean(search.query);
+  $('search-count').textContent=hasQuery?`${total?search.index+1:0}/${total}`:'';
+  $('search-count').dataset.empty=String(hasQuery&&!total);
+  $('search-prev').disabled=$('search-next').disabled=total<1;
+}
+function jumpToMatch(nextIndex) {
+  if(!search.matches.length) return;
+  search.index=((nextIndex%search.matches.length)+search.matches.length)%search.matches.length;
+  const id=search.matches[search.index];
+  closeGroup();
+  if(subtreeRoot&&!subtreeSelection.has(id)) clearSubtreeSelection();
+  linking=null;
+  selected=id;
+  focusSpot(id);
+  syncSearchUI();
+  $('hint').textContent=`Match ${search.index+1} of ${search.matches.length} · Enter for next · Double-click to open`;
+  draw();
+}
+function runSearch(rawQuery) {
+  search.query=String(rawQuery??'').trim().toLowerCase();
+  search.matches=findSearchMatches(data?.order,data?.nodes,layout?.spots,search.query);
+  search.matchSet=new Set(search.matches);
+  if(!search.query) {
+    search.index=-1;
+    syncSearchUI();
+    $('hint').textContent='Type keywords to locate matching Q&A';
+    draw();
+    return;
+  }
+  if(!search.matches.length) {
+    search.index=-1;
+    syncSearchUI();
+    $('hint').textContent='No matching Q&A found';
+    draw();
+    return;
+  }
+  jumpToMatch(0);
+}
+function openSearch() {
+  if(!visibleIds().length&&!search.open) return;
+  closeGroup();
+  search.open=true;
+  $('search-bar').hidden=false;
+  if($('search-input').value.trim()) runSearch($('search-input').value);
+  else {syncSearchUI();draw();}
+  $('search-input').focus({preventScroll:true});
+  $('search-input').select();
+}
+function closeSearch(restoreFocus=false) {
+  const active=search.open||Boolean(search.query)||Boolean($('search-input').value);
+  search.open=false;
+  search.query='';
+  search.matches=[];
+  search.matchSet.clear();
+  search.index=-1;
+  $('search-input').value='';
+  $('search-bar').hidden=true;
+  syncSearchUI();
+  if(active) draw();
+  if(restoreFocus) $('search-toggle').focus({preventScroll:true});
+}
+$('search-toggle').onclick=()=>search.open?closeSearch(true):openSearch();
+$('search-close').onclick=()=>closeSearch(true);
+$('search-prev').onclick=()=>jumpToMatch(search.index-1);
+$('search-next').onclick=()=>jumpToMatch(search.index+1);
+$('search-input').addEventListener('input',()=>runSearch($('search-input').value));
+$('search-input').addEventListener('keydown',event=>{
+  if(event.key==='Escape') {event.preventDefault();event.stopPropagation();closeSearch(true);return;}
+  if(event.key==='Enter') {
+    event.preventDefault();
+    if((event.ctrlKey||event.metaKey)&&selected) {markSeen(selected);showDetail(selected);draw();return;}
+    jumpToMatch(search.index+(event.shiftKey?-1:1));
+    return;
+  }
+  if(event.key==='ArrowDown'||event.key==='ArrowUp') {
+    event.preventDefault();
+    jumpToMatch(search.index+(event.key==='ArrowDown'?1:-1));
+  }
+});
 document.addEventListener('keydown',event=>{
+  if((event.ctrlKey||event.metaKey)&&!event.shiftKey&&!event.altKey&&event.key.toLowerCase()==='f'&&!$('detail').open&&!$('context-dialog').open) {
+    if(visibleIds().length||search.open) {event.preventDefault();openSearch();}
+    return;
+  }
+  if(event.key==='/'&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!$('detail').open&&!$('context-dialog').open&&!event.target?.closest?.('input,textarea,select,[contenteditable]')) {
+    if(visibleIds().length) {event.preventDefault();openSearch();}
+    return;
+  }
+  if(event.key==='Escape'&&$('context-dialog').open) return;
   if(event.key==='Escape'&&$('detail').open) {
     if(!$('copy-menu').hidden) {event.preventDefault();closeCopyMenu();}
     return;
   }
   if(event.key==='Escape'&&expandedGroup) {closeGroup(true);return;}
+  if(event.key==='Escape'&&search.open) {closeSearch(true);return;}
   if(event.key==='Escape'&&subtreeRoot) {clearSubtreeSelection(); $('hint').textContent='Subtree selection cleared'; draw();}
 });
 function choose(id) {
@@ -1475,6 +1730,177 @@ $('copy-plain').onclick=()=>void copySelection(true);
 document.addEventListener('pointerdown',event=>{if(!$('copy-menu').contains(event.target)) closeCopyMenu();});
 $('detail').querySelector('.dialog-body').addEventListener('scroll',closeCopyMenu,{passive:true});
 $('detail').addEventListener('close', () => { opened = null; savedCopyData=null; closeCopyMenu(); });
+function buildContextBranches(order,nodes,spots,edges) {
+  const active=(order??[]).filter(id=>Object.hasOwn(spots??{},id)&&!spots[id]?.hidden&&nodes?.[id]);
+  const activeSet=new Set(active), indexMap=new Map(active.map((id,i)=>[id,i]));
+  const adj=new Map(active.map(id=>[id,[]]));
+  for(const [from,to] of edges??[]) {
+    if(activeSet.has(from)&&activeSet.has(to)) {
+      adj.get(from).push(to);
+      adj.get(to).push(from);
+    }
+  }
+  const seen=new Set(), branches=[];
+  for(const start of active) {
+    if(seen.has(start)) continue;
+    const queue=[start], member=[];
+    seen.add(start);
+    while(queue.length) {
+      const cur=queue.shift();
+      member.push(cur);
+      for(const next of adj.get(cur)) if(!seen.has(next)) {seen.add(next);queue.push(next);}
+    }
+    member.sort((a,b)=>indexMap.get(a)-indexMap.get(b));
+    const starredCount=member.filter(id=>spots[id]?.temp).length;
+    branches.push({id:member[0],ids:member,starredCount,firstIndex:indexMap.get(member[0])});
+  }
+  return branches.sort((a,b)=>Number(b.starredCount>0)-Number(a.starredCount>0)||a.firstIndex-b.firstIndex);
+}
+function defaultContextSelection(order,spots,subtreeIds,selectedId) {
+  const active=(order??[]).filter(id=>Object.hasOwn(spots??{},id)&&!spots[id]?.hidden);
+  const activeSet=new Set(active);
+  const starred=active.filter(id=>spots[id]?.temp);
+  if(starred.length) return starred;
+  const sub=[...(subtreeIds??[])].filter(id=>activeSet.has(id));
+  if(sub.length) return sub;
+  return selectedId&&activeSet.has(selectedId)?[selectedId]:[];
+}
+function formatContextMarkdown(title,branches,order,nodes,spots,pickedIds) {
+  const pickedSet=new Set(pickedIds), turnNumbers=new Map((order??[]).map((id,i)=>[id,i+1]));
+  const chosen=(branches??[]).map(branch=>({...branch,ids:branch.ids.filter(id=>pickedSet.has(id))})).filter(b=>b.ids.length);
+  if(!chosen.length) return '';
+  const lines=[`# Context Briefing: ${title||'Conversation'}`,'','Curated key Q&A branches from Branchfold (deprecated detours excluded):'];
+  chosen.forEach((branch,bi)=>{
+    if(chosen.length>1) lines.push('',`## Branch ${bi+1} (${branch.ids.length} Q&A)`);
+    for(const id of branch.ids) {
+      const node=nodes[id], star=spots?.[id]?.temp?' ★':'';
+      const num=turnNumbers.get(id)??'';
+      lines.push('',`### Q${num}${star}: ${node.question.trim()}`,(node.answer||'*(Unanswered)*').trim());
+    }
+  });
+  return lines.join('\n')+'\n';
+}
+let contextPicked=new Set(), contextBranches=[];
+function renderContextDialog() {
+  const list=$('context-list'), turnNumbers=new Map((data?.order??[]).map((id,i)=>[id,i+1]));
+  const cards=contextBranches.map((branch,bi)=>{
+    const box=document.createElement('div');
+    box.className='context-branch';
+    const head=document.createElement('label');
+    head.className='context-branch-head';
+    const headCheck=document.createElement('input');
+    headCheck.type='checkbox';
+    const selectedInBranch=branch.ids.filter(id=>contextPicked.has(id)).length;
+    headCheck.checked=selectedInBranch===branch.ids.length&&branch.ids.length>0;
+    headCheck.indeterminate=selectedInBranch>0&&selectedInBranch<branch.ids.length;
+    headCheck.onchange=()=>{
+      for(const id of branch.ids) {
+        if(headCheck.checked) contextPicked.add(id);
+        else contextPicked.delete(id);
+      }
+      renderContextDialog();
+    };
+    const label=document.createElement('span');
+    label.textContent=`Logic Chain ${bi+1}`;
+    const meta=document.createElement('span');
+    meta.className='context-branch-meta';
+    meta.textContent=`${selectedInBranch}/${branch.ids.length} Q&A`;
+    if(branch.starredCount) {
+      const starSpan=document.createElement('span');
+      starSpan.className='context-branch-star';
+      starSpan.textContent=` · ★ ${branch.starredCount}`;
+      meta.append(starSpan);
+    }
+    head.append(headCheck,label,meta);
+    box.append(head);
+    for(const id of branch.ids) {
+      const row=document.createElement('label');
+      row.className='context-item';
+      const check=document.createElement('input');
+      check.type='checkbox';
+      check.checked=contextPicked.has(id);
+      check.onchange=()=>{
+        if(check.checked) contextPicked.add(id);
+        else contextPicked.delete(id);
+        renderContextDialog();
+      };
+      const num=document.createElement('span');
+      num.className='context-num';
+      num.textContent='#'+(turnNumbers.get(id)??'');
+      const q=document.createElement('span');
+      q.className='context-q';
+      if(layout.spots[id]?.temp) {
+        const s=document.createElement('span');
+        s.className='context-star';
+        s.textContent='★';
+        q.append(s);
+      }
+      q.append(document.createTextNode(data.nodes[id].question.replace(/\s+/g,' ').slice(0,140)));
+      row.append(check,num,q);
+      box.append(row);
+    }
+    return box;
+  });
+  const prevScroll=list.scrollTop;
+  list.replaceChildren(...cards);
+  list.scrollTop=prevScroll;
+  const count=contextPicked.size;
+  $('context-summary').textContent=`${count} Q&A selected`;
+  $('context-copy').disabled=count===0;
+  const allIds=contextBranches.flatMap(b=>b.ids);
+  const starredIds=allIds.filter(id=>layout.spots[id]?.temp);
+  const activeSub=[...subtreeSelection].filter(id=>layout.spots[id]&&!layout.spots[id].hidden);
+  const matchesSet=target=>target.length>0&&target.length===contextPicked.size&&target.every(id=>contextPicked.has(id));
+  $('ctx-preset-star').disabled=starredIds.length===0;
+  $('ctx-preset-star').setAttribute('aria-pressed',String(matchesSet(starredIds)));
+  $('ctx-preset-subtree').hidden=activeSub.length===0;
+  $('ctx-preset-subtree').setAttribute('aria-pressed',String(matchesSet(activeSub)));
+  $('ctx-preset-all').setAttribute('aria-pressed',String(matchesSet(allIds)));
+}
+function openContextDialog() {
+  if(!visibleIds().length) return;
+  closeGroup();
+  contextBranches=buildContextBranches(data?.order,data?.nodes,layout?.spots,layout?.edges);
+  contextPicked=new Set(defaultContextSelection(data?.order,layout?.spots,subtreeSelection,selected));
+  $('context-list').scrollTop=0;
+  renderContextDialog();
+  if(!$('context-dialog').open) $('context-dialog').showModal();
+}
+$('context-open').onclick=openContextDialog;
+$('ctx-preset-star').onclick=()=>{
+  contextPicked=new Set(contextBranches.flatMap(b=>b.ids).filter(id=>layout.spots[id]?.temp));
+  renderContextDialog();
+};
+$('ctx-preset-subtree').onclick=()=>{
+  contextPicked=new Set([...subtreeSelection].filter(id=>layout.spots[id]&&!layout.spots[id].hidden));
+  renderContextDialog();
+};
+$('ctx-preset-all').onclick=()=>{
+  contextPicked=new Set(contextBranches.flatMap(b=>b.ids));
+  renderContextDialog();
+};
+$('ctx-preset-clear').onclick=()=>{
+  contextPicked.clear();
+  renderContextDialog();
+};
+$('context-copy').onclick=async()=>{
+  const text=formatContextMarkdown(data?.title,contextBranches,data?.order,data?.nodes,layout?.spots,contextPicked);
+  if(!text) return;
+  try {
+    if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+    else {
+      const area=document.createElement('textarea');
+      area.value=text; area.style.position='fixed'; area.style.opacity='0';
+      document.body.append(area); area.select(); document.execCommand('copy'); area.remove();
+    }
+    const msg=`Copied ${contextPicked.size} curated Q&A · Paste into AI chat to summarize or continue`;
+    $('context-summary').textContent=msg;
+    $('hint').textContent=msg;
+    setTimeout(()=>{if($('context-dialog').open) $('context-dialog').close();},420);
+  } catch {
+    $('context-summary').textContent='Clipboard blocked · Try again';
+  }
+};
 $('detail-button').onclick = () => { markSeen(selected); showDetail(selected); draw(); };
 async function locate(id) {
   const node = data?.nodes[id];
@@ -1506,10 +1932,12 @@ async function update() {
   const next = conversationId(tab?.url);
   if (next !== chat) {
     closeGroup();
+    closeSearch(false);
     cancelAnimationFrame(fitFrame);
     if ((gesture?.id || gesture?.edge) && gesture.moved) persist();
     if (gesture && canvas.hasPointerCapture(gesture.pointer)) canvas.releasePointerCapture(gesture.pointer);
     $('detail').close();
+    $('context-dialog').close();
     chat = next;
     data = selected = linking = hovered = gesture = null;
     layout = blank(); undo = []; view = defaultView();

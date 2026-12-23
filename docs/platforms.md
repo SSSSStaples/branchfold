@@ -1,6 +1,6 @@
 # Branchfold local sources
 
-On Windows, double-click **Open-Branchfold-Multi.cmd** (or on macOS run **Open-Branchfold-Multi-macOS.command**) to list local Codex and Antigravity sessions. Keep the console open. The original launcher and default Codex MCP server continue to use Codex alone. Only enable sources you want the host to access.
+On Windows, double-click **Open-Branchfold-Multi.cmd** to list local Codex and Antigravity sessions. Keep the console open. The original launcher and default MCP server continue to use Codex alone. Only enable sources you want the host to access.
 
 ## Choose sources
 

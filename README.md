@@ -42,13 +42,21 @@ Use the same canvas for Codex history, experimental Antigravity logs, selected C
 - Node.js 20 or later available as `node` on `PATH`.
 - A local Codex conversation history.
 
-## Install from this repository
+## Quick setup (zero manual config)
+
+1. Download and extract (or `git clone`) this repository to a permanent local folder.
+2. Run the automatic installer once to detect your Node.js path and configure installed hosts (Codex Desktop and Antigravity):
+   - **Windows**: Double-click `Setup-Branchfold.cmd`
+   - **macOS / Linux / Terminal**: Run `node scripts/setup.mjs`
+3. Restart Codex Desktop or Antigravity once, then open Branchfold (`$branchfold`, ask to open Branchfold, or select **Branchfold** from the Antigravity side-pane `+` menu). Branchfold automatically loads your most recent local conversation when available.
+
+## Manual project install (Codex Desktop)
 
 1. Clone or download the repository to a permanent local directory.
 2. Keep the repository structure intact, including `.agents`, `.codex`, and `plugins`.
 3. Open the repository folder as a project in Codex Desktop.
 4. Restart Codex Desktop after installing or changing the plugin.
-5. Invoke `$branchfold` or ask Codex to open Branchfold, then select the desired local conversation from the Branchfold header.
+5. Invoke `$branchfold` or ask Codex to open Branchfold.
 
 Branchfold launches its MCP server with `node` from your `PATH`; the plugin resolves `server.mjs` from its own installation directory. No machine-specific path should be required.
 
@@ -56,11 +64,11 @@ The exact plugin installation flow may change while Codex Desktop plugin distrib
 
 ## Use Branchfold across all projects
 
-On Windows, double-click `Open-Branchfold.cmd` to open a standalone local picker if the chat only shows a text reply or cannot find `show_branchfold`. On macOS, run or double-click `Open-Branchfold-macOS.command` (or `Open-Branchfold-Multi-macOS.command` for Codex + Antigravity). Both use Node.js on PATH (with automatic Homebrew/nvm/Volta lookup on macOS) or the executable specified by `BRANCHFOLD_NODE`. Keep the terminal open while browsing. The private browser link grants access to local conversations and layout edits, so do not share it. Close the terminal to stop the server. It also stops after 30 minutes without requests.
+On Windows, double-click `Open-Branchfold.cmd` to open a standalone local picker if the chat only shows a text reply. It uses Node.js on PATH or the executable specified by `BRANCHFOLD_NODE`. Keep the terminal open while browsing. The private browser link grants access to local conversations and layout edits, so do not share it. Close the terminal to stop the server. It also stops after 30 minutes without requests.
 
-The default picker shows local Codex sessions. Use `Open-Branchfold-Multi.cmd` (Windows) or `Open-Branchfold-Multi-macOS.command` (macOS) for Codex and experimental Antigravity discovery. Attaching a code directory to a ChatGPT project does not import ChatGPT conversations into that list.
+The default picker shows local Codex sessions. Use `Open-Branchfold-Multi.cmd` for Codex and experimental Antigravity discovery. Attaching a code directory to a ChatGPT project does not import ChatGPT conversations into that list.
 
-The repository configuration makes Branchfold available while this project is open (including Antigravity side-pane discovery via `.agents/plugins.json`, `plugins/branchfold/plugin.json`, and `plugins/branchfold/mcp_config.json`). For personal development across every Codex project — or on macOS when Codex Desktop reports `show_branchfold` is not found because GUI apps do not inherit `~/.zshrc` `PATH` — register the local checkout once in your global `~/.codex/config.toml` using the full `node` path printed by `which node` (for example `/opt/homebrew/bin/node`):
+The repository configuration makes Branchfold available while this project is open. For personal development across every Codex project, register the local checkout once in your global `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.branchfold]

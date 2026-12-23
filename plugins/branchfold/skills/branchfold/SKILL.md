@@ -12,7 +12,7 @@ For a normal launch, call the Branchfold `show_branchfold` tool. For a specific 
 - Never invent turns or claim that Branchfold automatically reads chat history through this skill.
 - A tool result alone does not confirm a visible panel. If the panel is unverified, say the view was requested and explain that the picker lists enabled local sources (Codex by default). ChatGPT project chats are not synced.
 - Keep the response brief after the interface opens.
-- If the user reports only a text reply, a missing `show_branchfold` tool, or a missing picker, offer the repository's `Open-Branchfold.cmd` on Windows or `Open-Branchfold-macOS.command` on macOS. It opens a standalone local Codex picker. On macOS, if Codex Desktop cannot find `show_branchfold`, suggest trusting the workspace or setting the absolute `node` path from `which node` (for example `/opt/homebrew/bin/node`) in `~/.codex/config.toml` and restarting Codex Desktop. Do not claim the standalone picker imports ChatGPT project history.
+- If the user reports only a text reply or a missing picker, offer the repository's Open-Branchfold.cmd on Windows. It opens a standalone local Codex picker. Do not claim it imports ChatGPT project history.
 
 ## Other platforms
 

@@ -4,7 +4,9 @@
   const initial = new Map();
   let serial = 0;
   let current;
+  let samplePayload;
   let picked = '';
+  let autoPicked = false;
   let knownRevision;
   let inFlight = false;
   const sessionSelect = document.getElementById('local-session');
@@ -19,12 +21,27 @@
     return true;
   }
   try {
-    applyResult(JSON.parse(document.getElementById('atlas-bootstrap')?.textContent ?? 'null'));
+    samplePayload = JSON.parse(document.getElementById('atlas-bootstrap')?.textContent ?? 'null');
+    applyResult(samplePayload);
   } catch { /* The tool result may arrive through the host instead. */ }
-  const applyCompatibilityResult = () => applyResult(window.openai?.toolOutput);
+  const applyCompatibilityResult = () => {
+    const out = window.openai?.toolOutput;
+    const payload = out?.structuredContent ?? out;
+    if (payload?.chat && payload.chat !== 'sample') {
+      autoPicked = true;
+      picked = '';
+    }
+    applyResult(out);
+  };
   applyCompatibilityResult();
   window.addEventListener('openai:set_globals', event => {
-    applyResult(event.detail?.globals?.toolOutput);
+    const out = event.detail?.globals?.toolOutput;
+    const payload = out?.structuredContent ?? out;
+    if (payload?.chat && payload.chat !== 'sample') {
+      autoPicked = true;
+      picked = '';
+    }
+    applyResult(out);
   });
   let bridged = false;
   let parentOrigin = '*';
@@ -55,6 +72,12 @@
       resolve(message);
     }
     if (message.method === 'ui/notifications/tool-result') {
+      const payload = message.params?.structuredContent ?? message.params;
+      if (payload?.chat && payload.chat !== 'sample') {
+        autoPicked = true;
+        picked = '';
+        sessionSelect.value = '';
+      }
       applyResult(message.params);
     }
   });
@@ -102,23 +125,31 @@
     refreshButton.disabled = true;
     if (manual) syncStatus.textContent = 'Refreshing…';
     try {
-      if (!target || reloadList) {
+      if (!target || target === 'sample' || reloadList) {
         const {sessions,unavailable=[]} = await appCall('list_branchfold_sessions',{});
-        sessionSelect.replaceChildren(new Option('Select a local conversation',''),...sessions.map(entry => {
-          const when = new Date(entry.mtime).toLocaleString([], {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-          return new Option([entry.platform,when,entry.project,entry.first].filter(Boolean).join(' · '),entry.id);
-        }));
-        if(target && !sessions.some(entry=>entry.id===target)) sessionSelect.add(new Option('Current conversation',target));
+        const options = [
+          new Option('Select a local conversation',''),
+          ...sessions.map(entry => {
+            const when = new Date(entry.mtime).toLocaleString([], {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+            return new Option([entry.platform,when,entry.project,entry.first].filter(Boolean).join(' · '),entry.id);
+          })
+        ];
+        if (samplePayload?.chat === 'sample') options.push(new Option('Sample guide','sample'));
+        sessionSelect.replaceChildren(...options);
+        if(target && target !== 'sample' && !sessions.some(entry=>entry.id===target)) sessionSelect.add(new Option('Current conversation',target));
         sessionSelect.value = target;
-        if(!target&&!unavailable.length&&sessions.length===1&&sessions[0].snapshot) {
-          sessionSelect.value=sessions[0].id;
+        if(!target&&!autoPicked&&(!current||current.chat==='sample')&&sessions.length) {
+          autoPicked = true;
+          sessionSelect.value = sessions[0].id;
           sessionSelect.onchange();
           return;
         }
-        syncStatus.textContent = unavailable.length ? 'Check local sources · '+unavailable.join(', ') : sessions.length ? 'Select the local conversation that matches this chat.'
+        syncStatus.textContent = unavailable.length ? 'Check local sources · '+unavailable.join(', ')
+          : target === 'sample' ? 'Viewing sample guide · Select any local conversation above.'
+          : sessions.length ? 'Select the local conversation that matches this chat.'
           : 'No local sessions found. Cloud-only conversations are not listed.';
       }
-      if (target && target === picked) {
+      if (target && target !== 'sample' && target === picked) {
         const payload = await appCall('read_branchfold_session',{id:target,since:manual ? undefined : knownRevision});
         if (picked !== target) return;
         knownRevision = payload.revision;
@@ -139,8 +170,17 @@
   }
   refreshButton.onclick = () => bridged ? refresh(true,true) : connect();
   sessionSelect.onchange = () => {
+    autoPicked = true;
     picked = sessionSelect.value;
     knownRevision = undefined;
+    if (picked === 'sample' && samplePayload) {
+      picked = '';
+      applyResult(samplePayload);
+      picked = 'sample';
+      sessionSelect.value = 'sample';
+      syncStatus.textContent = 'Viewing sample guide · Select any local conversation above.';
+      return;
+    }
     current = undefined;
     for (const notify of listeners) notify({'atlas:chat:reset': {}});
     if (picked) void refresh(true);
